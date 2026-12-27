@@ -34,6 +34,7 @@ review:
 repository:
   name: yeshua
   url: "https://github.com/frankvegadelgado/yeshua"
+  prove2me_theorem: "https://prove2.me/theorems/f402e156-77ab-572e-9e38-de5c2e721286"
   role: substantive-development
 related_formalizations: []
 modules:
