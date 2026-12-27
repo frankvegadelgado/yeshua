@@ -466,7 +466,7 @@ Graph & Weights & Method & Factor \\
 \par
 
 \section{Lean formalization}\label{sec:lean}
-The Lean~4~\cite{deMoura2021} files use Mathlib~\cite{Mathlib2020}. A graph is a relation \(A\) on a type \(V\), and a set \(D\) dominates the relation \(R\) if every vertex is in \(D\) or is related to a vertex of \(D\) (\lean{IsDom}). The edge coloring of \(G\) is the hypothesis \texttt{EdgeColored A col}: \(A\) is symmetric and loopless, and \lean{col} is symmetric and proper. The expansion is \texttt{bexp A col} on the vertices \texttt{Vtx V d}, which are the tuples \((u,j,s,i)\) with \(s\in\{L,R\}\) and \(i<4\). The theorem \lean{Mwds.main} states the following.
+The Lean~4~\cite{deMoura2021} files use Mathlib~\cite{Mathlib2020} and are in the repository~\cite{Vega2026Yeshua}. A graph is a relation \(A\) on a type \(V\), and a set \(D\) dominates the relation \(R\) if every vertex is in \(D\) or is related to a vertex of \(D\) (\lean{IsDom}). The edge coloring of \(G\) is the hypothesis \texttt{EdgeColored A col}: \(A\) is symmetric and loopless, and \lean{col} is symmetric and proper. The expansion is \texttt{bexp A col} on the vertices \texttt{Vtx V d}, which are the tuples \((u,j,s,i)\) with \(s\in\{L,R\}\) and \(i<4\). The theorem \lean{Mwds.main} states the following.
 \begin{enumerate}
 \item \texttt{bexp A col} is symmetric, loopless and bipartite.
 \item Every dominating set of \(B\) has at least \(2nd\) vertices, and some dominating set has exactly \(2nd\).

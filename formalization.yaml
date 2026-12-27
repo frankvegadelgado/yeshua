@@ -32,6 +32,8 @@ review:
   status: "self-assessed"
   notes: "Mwds.main is proved in Lean with the binary weights, the lift and the decoder constructed. The algorithmic theorems of the paper, the equivalence with P = NP and the cited hardness results are not formalized."
 repository:
+  name: yeshua
+  url: "https://github.com/frankvegadelgado/yeshua"
   role: substantive-development
 related_formalizations: []
 modules:

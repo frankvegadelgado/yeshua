@@ -1,5 +1,7 @@
 # Domination in a Bipartite Expansion of Maximum Degree Four and P = NP
 
+Repository: yeshua, https://github.com/frankvegadelgado/yeshua
+
 Lean 4 formalization and manuscript (`doc/paper.tex`). A proper edge colouring of a bipartite graph `G` of maximum degree `d` with `d` colours defines the expansion `B_χ(G)`: one block of eight vertices for every vertex and colour, with `8nd` vertices, maximum degree `4` and the edges between blocks forming a matching. The paper gives a `4(d-1)/(3d-2)`-approximation for the weighted domination problem on the expansion (`d ≥ 2`), a factor `12035/6006` for graphs of maximum degree at most `4`, the transfer to the unweighted graph `G` from a lift and a decoder with losses `c_L` and `c_P`, explicit binary weights with a lift and a decoder, and the equivalence of a degree-independent polynomial-time transfer with P = NP.
 
 Lean proves the structure of the expansion, `γ(B) = 2nd`, that the projection of a dominating set is `V(G)`, the bound `n ≤ (Δ+1)|S|`, and the transfer: a lift with loss `c_L`, a decoder with loss `c_P` and a dominating set of the expansion with factor `ρ` give a dominating set of `G` with factor `c_L c_P ρ`. It also constructs binary weights `w`, a lift `L` with `w(L(S)) = |S|` and a decoder `P` with `P(L(S)) = S` and loss `|A|/b` from a dominating set `A` of `G` and an integer `b ≤ γ(G)` (`Mwds.binary`, `Mwds.main`). The algorithmic theorems, the equivalence with P = NP and the cited hardness results are not formalized.
