@@ -1,0 +1,153 @@
+name: Theorems mim_hardness_theorem and mim_hardness_ugc_factor (Prove2Me)
+
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Upload mim_hardness_ugc_factor to Prove2.me (needs the P2M_API_KEY secret); the published mim_hardness_theorem is not uploaded again'
+        type: boolean
+        default: false
+      public:
+        description: 'Make the uploaded theorem public (permanent)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  P2M_GOAL: Maryam.mim_hardness_theorem
+  P2M_DEF: Maryam_Hardness_Defs
+  SLUG: Maryam_mim_hardness_theorem
+  OUT: prove2me/platform_hardness
+  UGC_GOAL: Maryam.mim_hardness_ugc_factor
+  UGC_DEF: Maryam_UGC_Defs
+  UGC_SLUG: Maryam_mim_hardness_ugc_factor
+  UGC_OUT: prove2me/platform_ugc
+
+jobs:
+  build-generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: true
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Install toolchain
+        run: elan toolchain install "$(cat lean-toolchain)"
+      - name: Resolve Mathlib
+        run: lake update mathlib
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+      - name: Build
+        run: lake build 2>&1 | tee build.log
+      - name: Axiom check
+        run: lake env lean scripts/AxiomCheck.lean 2>&1 | tee axioms.log
+      - name: Extract declaration graph
+        run: |
+          mkdir -p extract
+          lake env lean scripts/extract_decl_graph.lean 2>&1 | tee extract/stage1.log
+          mv decl_graph.jsonl extract/
+      - name: Extract sketch facts
+        run: |
+          for f in Maryam/*.lean Solution.lean; do
+            b=$(basename "$f" .lean)
+            lake env lean --run scripts/extract_sketch_info.lean "$f" Maryam > "extract/sketch_info.$b.jsonl" 2> "extract/sketch_info.$b.err"
+          done
+      - name: Generate the platform trees
+        run: |
+          python3 prove2me/generate.py . extract "$OUT" 2>&1 | tee generate.log
+          P2M_GOAL="$UGC_GOAL" P2M_DEF="$UGC_DEF" P2M_MODULE_DOCS=Maryam.UGC python3 prove2me/generate.py . extract "$UGC_OUT" 2>&1 | tee generate_ugc.log
+      - name: Build the generated definitions (mim_hardness_theorem)
+        working-directory: prove2me/platform_hardness
+        run: |
+          lake update
+          lake exe cache get
+          lake build Definitions.Def_${P2M_DEF} 2>&1 | tee ../defs_class.log
+      - name: Build the theorem stub (mim_hardness_theorem, sorry warning expected)
+        working-directory: prove2me/platform_hardness
+        run: lake build Theorems.Thm_${SLUG} 2>&1 | tee ../thm_class.log
+      - name: Build the solution (mim_hardness_theorem)
+        working-directory: prove2me/platform_hardness
+        run: lake build Solutions.Sol_${SLUG} 2>&1 | tee ../sol_class.log
+      - name: Solution has no sorry and no own-target import (mim_hardness_theorem)
+        working-directory: prove2me/platform_hardness
+        run: |
+          if grep -n "sorry" "Solutions/Sol_${SLUG}.lean"; then exit 1; fi
+          if grep -n "Thm_${SLUG}" "Solutions/Sol_${SLUG}.lean"; then exit 1; fi
+      - name: Free the disk space of the first tree build
+        run: rm -rf prove2me/platform_hardness/.lake
+      - name: Build the generated definitions (mim_hardness_ugc_factor)
+        working-directory: prove2me/platform_ugc
+        run: |
+          lake update
+          lake exe cache get
+          lake build Definitions.Def_${UGC_DEF} 2>&1 | tee ../defs_ugc.log
+      - name: Build the theorem stub (mim_hardness_ugc_factor, sorry warning expected)
+        working-directory: prove2me/platform_ugc
+        run: lake build Theorems.Thm_${UGC_SLUG} 2>&1 | tee ../thm_ugc.log
+      - name: Build the solution (mim_hardness_ugc_factor)
+        working-directory: prove2me/platform_ugc
+        run: lake build Solutions.Sol_${UGC_SLUG} 2>&1 | tee ../sol_ugc.log
+      - name: Solution has no sorry and no own-target import (mim_hardness_ugc_factor)
+        working-directory: prove2me/platform_ugc
+        run: |
+          if grep -n "sorry" "Solutions/Sol_${UGC_SLUG}.lean"; then exit 1; fi
+          if grep -n "Thm_${UGC_SLUG}" "Solutions/Sol_${UGC_SLUG}.lean"; then exit 1; fi
+      - name: Commit the generated trees to the branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT/Definitions" "$OUT/Theorems" "$OUT/Solutions" "$OUT/upload_goal.json" \
+            "$UGC_OUT/Definitions" "$UGC_OUT/Theorems" "$UGC_OUT/Solutions" "$UGC_OUT/upload_goal.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate Prove2Me platform trees for mim_hardness_theorem and mim_hardness_ugc_factor [skip ci]"
+            git push
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: thm-hardness-results
+          path: |
+            build.log
+            axioms.log
+            generate.log
+            generate_ugc.log
+            prove2me/*.log
+            extract/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thm-hardness-platform
+          path: prove2me/platform_hardness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thm-ugc-platform
+          path: prove2me/platform_ugc
+
+  upload:
+    needs: build-generate
+    if: github.event_name == 'workflow_dispatch' && inputs.execute
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: thm-ugc-platform
+          path: prove2me/platform_ugc
+      - name: Upload mim_hardness_ugc_factor to Prove2.me (new definition bundle, theorem stub, solution)
+        env:
+          P2M_API_KEY: ${{ secrets.P2M_API_KEY }}
+        run: |
+          python3 prove2me/upload.py --platform prove2me/platform_ugc --execute ${{ inputs.public && '--public' || '' }}

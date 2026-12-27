@@ -1,0 +1,495 @@
+% Compile with pdfLaTeX, BibTeX, pdfLaTeX, pdfLaTeX.
+% All diagrams are native TikZ. No external graphics are required.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=25mm,top=25mm,bottom=25mm,headheight=14pt,headsep=7mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathpazo,microtype}
+\usepackage{booktabs,array,tikz,caption,fancyhdr,titlesec}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{17364A}
+\definecolor{accent}{HTML}{006962}
+\definecolor{dimink}{HTML}{435968}
+\hypersetup{colorlinks=true,citecolor=accent,linkcolor=ink,urlcolor=accent,
+ pdftitle={Domination in a bipartite expansion of maximum degree four and P = NP}, pdfauthor={Frank Vega},pdfsubject={Domination, pseudoforests and approximation algorithms}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\mbox{\textsc{doi}\,\nolinkurl{#1}}}}
+\urlstyle{rm}
+\setlength{\bibsep}{4.2pt plus 1pt minus 1pt}
+\renewcommand{\bibfont}{\small\raggedright}
+\captionsetup{hypcap=false,font=small,labelfont={bf,color=ink},labelsep=period,skip=5pt}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{2ex plus .5ex minus .2ex}{.8ex}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{dimink}\textsc{Domination in a bipartite expansion}}
+\fancyhead[R]{\small\color{dimink}F.~Vega}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{1.3pt}
+\setlength{\emergencystretch}{1.8em}
+\setlength{\abovedisplayskip}{8pt plus 1pt minus 2pt}
+\setlength{\belowdisplayskip}{8pt plus 1pt minus 2pt}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{\color{ink}#1.}\enspace}
+\newcommand{\B}{B_\chi(G)}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\LP}{\operatorname{LP}}
+\newcommand{\lean}[1]{{\urlstyle{tt}\nolinkurl{#1}}}
+\newcommand{\card}[1]{\lvert #1\rvert}
+\newcommand{\eps}{\varepsilon}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\fontsize{20}{24}\selectfont\bfseries\color{ink} Domination in a Bipartite Expansion\\[2pt] of Maximum Degree Four and P = NP\par}
+\vspace{8pt}
+{\large Frank Vega\par}
+\vspace{4pt}
+{\small\itshape Dedicated to Juan Carlos\par}
+\end{center}
+\smallskip
+\begin{quote}
+\small\noindent\textbf{\color{ink}Abstract.}
+A proper edge coloring of a bipartite graph \(G\) of maximum degree \(d\ge1\) defines an expansion \(B\) on \(8nd\) vertices of maximum degree four. We give a deterministic \(4(d-1)/(3d-2)\)-approximation for weighted domination on \(B\) for \(d\ge2\), and a \(12035/6006\)-approximation on graphs of maximum degree at most four. Every dominating set of \(B\) projects onto \(V(G)\). We construct binary weights and a lift with \(w(L(S))=|S|\) and \(P(L(S))=S\). The unconditional loss is logarithmic in \(d+1\). A polynomial-time transfer with loss bounded independently of \(d\) exists if and only if P = NP. The Lean~4 formalization covers the structure of \(B\), \(\gamma(B)=2nd\), the projection, the transfer inequality, and the binary weights with the lift and the decoder.
+\end{quote}
+\noindent{\small\textbf{Keywords.} Weighted domination, bipartite graphs, pseudoforests, LP rounding, Lean~4.}
+
+\section{Two approximation questions}\label{sec:intro}
+Let \(J\) be a nonempty finite simple graph with nonnegative rational vertex weights \(w\). A set \(D\) dominates \(J\) if \(D\cap N_J[v]\ne\varnothing\) for every vertex \(v\), where \(N_J[v]\) is the closed neighborhood of \(v\). The minimum weight dominating set problem (MWDS) minimizes \(w(D)=\sum_{v\in D}w(v)\). Write \(\gamma_w(J)\) for its optimum and \(\gamma(J)\) for the minimum cardinality (MDS).
+
+Each vertex of the input graph \(G\) gives a sequence of blocks, and each edge gives four edges between blocks. We ask how accurately one can dominate this expansion and which guarantees apply directly to \(G\). The two problems have different objective functions.
+
+\begin{theorem}[Domination of the expansion]\label{thm:main}
+Let \(G\) be bipartite on \(n\) vertices, with \(d=\Delta(G)\ge1\). For any proper \(d\)-edge coloring \(\chi\) and nonnegative rational weights \(w\) on the expansion \(\B\) of Section~\ref{sec:blocks}, we have
+\[
+ \gamma(\B)=2nd,\qquad w(D)\le \rho_d\,\gamma_w(\B),\qquad \rho_d=
+ \begin{cases}
+ 1,&d=1,\\[2pt]
+ \dfrac{4(d-1)}{3d-2},&d\ge2,
+ \end{cases}
+\]
+where \(D\) is a dominating set computable deterministically in polynomial time. The algorithm uses \(O(nd^2\log(d+1))\) arithmetic operations.
+\end{theorem}
+
+\noindent In particular, \(\rho_2=1\), \(\rho_3=8/7\) and \(\rho_4=6/5\). Here \(d\) is the degree bound of \(G\). The maximum degree of \(\B\) is always four. Theorem~\ref{thm:clock} applies directly to bounded-degree inputs. Table~\ref{tab:summary} compares the guarantees.
+
+\lead{Comparison with Set Cover} With \(U\) the undominated vertices, greedily minimize \(w(v)/|N[v]\cap U|\) over positive denominators. If the maximum degree is \(k\), Chv{\'a}tal's bound~\cite{Chvatal1979} is \(H_{k+1}=\sum_{i=1}^{k+1}1/i\le1+\ln(k+1)\). Hassin and Levin~\cite{HassinLevin2005} and Gupta, Lee and Li~\cite{GuptaLeeLi2023} improve the weighted Set Cover bound. For unit costs, Duh and F{\"u}rer~\cite{DuhFurer1997} give \(H_{k+1}-1/2\) for \(k\ge2\).
+
+\newpage
+\section{The colored expansion}\label{sec:blocks}
+Let \(G=(X\cup Y,E)\), \(n=|V(G)|\), \(m=|E|\), and \(d=\Delta(G)\). For \(d\ge1\), K\"onig's line-coloring theorem~\cite{Konig1916} gives a proper coloring \(\chi:E\to\{1,\dots,d\}\). Such a coloring can be computed in time \mbox{\(O(n+m\log(d+1))\)}~\cite{ColeOstSchirra2001}. We retain isolated vertices. If \(d=0\), the input has the unique dominating set \(V(G)\), and we handle it directly.
+
+\lead{Why a color needs internal vertices} At a vertex of degree \(d\), four edges per incident input edge require \(4d\) external incidences. A gadget with exactly \(d\) vertices of degree at most four has capacity \(4d\) before reserving two degree-three ends or a single internal edge. For \(d=1\) it cannot even supply distinct ends. We use one distinguished vertex \((u,j)\) and seven additional vertices per color.
+
+\lead{Blocks and edges} For each \(u\) and \(j\), start with a copy \(A_{u,j}\) of \(K_{4,4}\) having vertices \(L_i(u,j),R_i(u,j)\), \(0\le i\le3\). Set \((u,j)=L_0(u,j)\). Delete \(L_0R_0\) in every block. For \(j<d\) insert \(R_0(u,j)L_0(u,j+1)\). For every \(uv\in E\) of color \(j\), perform the following exchange for each \(i\in\{1,2\}\).
+\[
+\begin{array}{@{}ll@{}}
+\text{Delete} & L_i(u,j)R_i(u,j),\quad L_i(v,j)R_i(v,j).\\
+\text{Insert} & L_i(u,j)R_i(v,j),\quad L_i(v,j)R_i(u,j).
+\end{array}
+\]
+A color absent at \(u\) causes no exchange. The resulting graph is \(\B\), abbreviated \(B\). The gadget of \(u\) is the union of its \(d\) blocks, and \(u\) is the owner of their vertices. We work with this graph before any regular completion or addition of triangles.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+  \begin{scope}
+  \foreach \i in {0,1,2,3}{
+     \coordinate (l\i) at (0,{1.26-.84*\i});
+     \coordinate (r\i) at (2.36,{1.26-.84*\i});
+   }
+   \foreach \i in {0,1,2,3}{\foreach \j in {0,1,2,3}{
+       \ifnum\i=\j \ifnum\i=3 \draw[ink,thick] (l\i)--(r\j);\fi
+       \else \draw[ink!85,line width=.55pt] (l\i)--(r\j);\fi}}
+   \foreach \i in {0,1,2,3}{
+     \fill[ink] (l\i) circle(2pt) node[left=2pt] {\(L_{\i}\)};
+     \fill[ink] (r\i) circle(2pt) node[right=2pt] {\(R_{\i}\)};
+   }
+   \node[anchor=north,text=ink] at (1.18,-1.68) {(a) Paired block};
+  \end{scope}
+  \draw[dimink!30] (3.9,-1.62)--(3.9,1.62);
+  \begin{scope}[shift={(5,0)},every node/.style={inner sep=1.5pt,fill=white},
+    pathlink/.style={thick,draw=ink},matchlink/.style={draw=accent,line width=1.35pt,dashed}]
+    \foreach \k/\x/\y/\lab in {
+      a/0/0/a_2,b/8/0/b_2,c/.7/1.26/a_1,i/2.6/1.26/p_1,
+      j/5.4/1.26/p_2,k/7.62/1.26/p_3,f/2.6/.63/q_1,g/2.6/0/q_2,
+      h/5.4/0/q_3,l/6.98/0/b_3,e/.7/-1.26/a_3,m/2.6/-1.26/r_3,
+      n/4/-1.26/r_2,o/5.4/-1.26/r_1,z/7.25/-1.26/b_1}{
+      \node (\k) at (\x,\y) {\(\lab\)};
+    }
+    \draw[pathlink] (c)--(a)--(e) (i)--(j)--(k) (f)--(g)--(h)
+       (m)--(n)--(o) (z)--(b)--(l);
+    \draw[matchlink] (c)--(i) (j)--(b) (a)--(g) (h)--(l) (e)--(m) (o)--(z);
+    \node[anchor=north,text=ink] at (4,-1.68) {(b) Quotient for \(K_{2,3}\)};
+  \end{scope}
+\end{tikzpicture}
+\captionof{figure}{Internal edges after the two exchanges (left) and the graph obtained by contracting each block (right). The symbol \(u_j\) stands for \(A_{u,j}\). A solid link joins consecutive colors. Each dashed link represents four edges of \(B\).}\label{fig:blocks}
+\end{center}
+
+\begin{proposition}\label{prop:structure}
+The graph \(B\) is simple and bipartite, with \(8nd\) vertices and \(16nd-n\) edges. Its only degree-three vertices are \(L_0(u,1)\) and \(R_0(u,d)\) for each \(u\). All other vertices have degree four. The edges joining distinct blocks form a matching.
+\end{proposition}
+\begin{proof}
+Every edge joins an \(L\)-vertex to an \(R\)-vertex. Proper coloring allows at most one exchange partner per block. Each exchange preserves degrees and creates distinct edges. Index zero is reserved for consecutive colors, indices one and two for exchanges, and index three stays internal. Each vertex therefore has at most one neighbor outside its block. The two ends are the only unfilled incidences per owner, so the degree sum is \(32nd-2n\).
+\end{proof}
+
+\newpage
+\section{Local choices and the cost of an omitted adjacency}\label{sec:dp}
+The \emph{quotient graph} \(Q\) has a vertex for each \(A_{u,j}\) and an edge for each adjacent pair of blocks. It consists of \(n\) disjoint paths on \(d\) vertices and a matching of \(m\) additional edges. A single edge of \(Q\) represents either one or four edges of \(B\). We call the two blocks associated with an input edge a \emph{pair}. Each remaining block is unpaired.
+
+\begin{lemma}[Unit weights]\label{lem:unit}
+Every dominating set of \(B\) contains at least two vertices per unpaired block and at least four in total per pair. Consequently \(\gamma(B)=2nd\).
+\end{lemma}
+\begin{proof}
+Neither \(L_3\) nor \(R_3\) has an outside neighbor, so every block is represented. A single selected vertex in a block must be \(L_3\) or \(R_3\) to dominate both of them. Suppose it is \(L_3\). Then \(L_1,L_2\) need outside dominators. This is impossible in an unpaired block. In a pair it forces both \(R_1,R_2\) of the partner. These two vertices do not dominate the partner's \(R_3\), which forces a third choice there. The case of \(R_3\) is symmetric. Summing gives the lower bound. Taking \(L_3,R_3\) in every block attains it.
+\end{proof}
+
+\lead{A modified objective} Let \(F\subseteq E(Q)\) be a set of retained adjacencies. In each block \(A\) choose a state \(S_A\subseteq A\), and write \(U_A(S_A)=A\setminus N_{B[A]}[S_A]\) for the vertices still undominated inside \(A\). For a vertex \(x\) with an outside neighbor, let \(p(x)\) be that unique neighbor and \(e(x)\) the associated edge of \(Q\). Discard a state if some \(x\in U_A(S_A)\) has no outside neighbor. For the remaining states define
+\begin{equation}\label{eq:local}
+ c_A^F(S_A)=w(S_A)+
+ \sum_{\substack{x\in U_A(S_A)\\ e(x)\notin F}}w(p(x)).
+\end{equation}
+Thus a missing adjacency is handled by paying for the unique outside dominator of each vertex that needs one. Across \(AA'\in F\), two states are compatible if every \(x\in U_A(S_A)\) with \(p(x)\in A'\) has \(p(x)\in S_{A'}\), and the reverse condition holds as well. Let \(C_F\) be the minimum of \(\sum_A c_A^F(S_A)\) over compatible states.
+
+\begin{lemma}[Cost comparison]\label{lem:cost}
+A minimizing assignment yields a dominating set \(D_F\) of \(B\). For every dominating set \(D^*\) of \(B\),
+\begin{equation}\label{eq:cost}
+ w(D_F)\le C_F\le w(D^*)+
+ \sum_{\substack{z\in D^*\\p(z)\text{ exists},\ e(z)\notin F}}w(z).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Take the union of the states and add every \(p(x)\) charged in \eqref{eq:local}. Each outstanding demand is met by compatibility or by the added vertex. Removing repetitions can only lower the cost. For the other inequality, set \(S_A=D^*\cap A\). Every outstanding demand has its unique outside neighbor in \(D^*\). The map \(x\mapsto p(x)\) is injective on its domain by Proposition~\ref{prop:structure}. Thus each selected vertex incurs at most one extra charge, even when an omitted adjacency represents four edges.
+\end{proof}
+
+\lead{The role of the matching} For example, suppose \(S_A=\{L_3\}\) in a paired block. If the exchange adjacency is omitted, \(L_1,L_2\) contribute the weights of \(R_1,R_2\) in the partner block. The demand at \(L_0\) is handled independently by the previous block. If \(A\) is first in its path, the state is infeasible.
+
+\newpage
+\section{Averaging exact solutions on pseudoforests}\label{sec:avg}
+A pseudoforest is a graph in which each connected component has at most one cycle. We first show how to compute \(C_F\) when \((V(Q),F)\) is a pseudoforest. There are at most \(s=2^8\) states per block. In a rooted tree let \(T_A(S)\) be the least cost of the subtree at \(A\) conditional on state \(S\). With infeasible minima set to \(+\infty\), the recurrence is
+\begin{equation}\label{eq:dp}
+  T_A(S)=c_A^F(S)+
+   \sum_{A'\text{ child of }A}
+   \min_{S'\text{ compatible with }S} T_{A'}(S').
+\end{equation}
+Once \(S\) is fixed, the child subtrees are independent. Induction from the leaves proves the recurrence. For a unicyclic component, fix one cycle vertex and enumerate its state. Delete this vertex, restrict each neighbor to compatible states, and solve the remaining trees, adding the fixed cost once. Take the least result and recover states by backtracking. This takes \(O(s^3|V(Q)|)\) operations per pseudoforest, including the computation of the local costs.
+
+\begin{lemma}[Uniform retention]\label{lem:retention}
+Let \(a\ge b\ge1\) be integers. There are \(a\) spanning pseudoforests of \(Q\), allowing repetitions, such that each edge occurs exactly \(b\) times if and only if
+\begin{equation}\label{eq:density}
+                 b|E(Q[W])|\le a|W|\qquad(W\subseteq V(Q)).
+\end{equation}
+A family can be found in time polynomial in \(a,b,|V(Q)|\).
+\end{lemma}
+\begin{proof}
+Necessity follows by counting edges inside \(W\). For sufficiency, give each edge \(b\) copies and each vertex \(a\) slots. Match every edge copy to a slot of one of its endpoints. For any collection of copies, let \(W\) be their endpoints. They have exactly \(a|W|\) neighboring slots and number at most \(b|E(Q[W])|\). Thus Hall's condition holds.
+
+Form a bipartite multigraph with classes \(E(Q)\) and \(V(Q)\). For each matched copy of \(e\), add an incidence from \(e\) to the vertex assigned to it. Degrees are \(b\) on the first side and at most \(a\) on the second. Properly edge-color this multigraph with \(a\) colors~\cite{Konig1916,ColeOstSchirra2001}. Each color retains each original edge at most once, and assigns to each vertex at most one retained edge. Every retained edge is assigned to one of its endpoints. So every component of a color class has at most as many edges as vertices. This gives the desired pseudoforests.
+\end{proof}
+
+\lead{Averaging} For each color \(i\), solve \eqref{eq:dp} on its retained edges \(F_i\). Return the lightest reconstructed set. Applying \eqref{eq:cost} to an optimum \(D^*\), and writing \(P\) for the vertices with an outside neighbor, gives
+\begin{equation}\label{eq:average}
+ \min_i w(D_{F_i})\le\frac1a\sum_{i=1}^a C_{F_i}
+ \le \gamma_w(B)+\left(1-\frac ba\right) w(D^*\cap P)
+ \le \left(2-\frac ba\right)\gamma_w(B).
+\end{equation}
+The bound also holds when \(\gamma_w(B)=0\). The family does not depend on \(D^*\) or on the weights.
+
+\lead{Exact cases} If every component of \(G\) contains at most one cycle, take \(F=E(Q)\). Replacing each vertex by a path adds equally many vertices and edges in its component, so \(Q\) is also a pseudoforest. The extra sum in \eqref{eq:cost} is then empty, and the dynamic program solves weighted domination on \(B\) exactly.
+
+\newpage
+\section{The degree bound and its refinement}\label{sec:bound}
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The unit-weight claim is Lemma~\ref{lem:unit}. For \(d=1\), \(Q\) is a matching with possible isolated vertices. Retain every adjacency and apply \eqref{eq:cost}. For \(d\ge2\), a set \(W\) of block vertices meets at least \(\card{W}/d\) owner paths. A path meeting \(W\) in \(k>0\) vertices contributes at most \(k-1\) edges to \(Q[W]\). The matching contributes at most \(\card{W}/2\) more. It follows that
+\begin{equation}\label{eq:d}
+ \card{E(Q[W])}\le
+ \left(1-\frac1d+\frac12\right)\card{W}
+ =\frac{3d-2}{2d}\card{W}.
+\end{equation}
+Take \(a=3d-2\), \(b=2d\) in Lemma~\ref{lem:retention}. Substitution into \eqref{eq:average} yields
+\[
+      2-\frac{2d}{3d-2}=\frac{4(d-1)}{3d-2} =\frac43-\frac{4}{3(3d-2)}<\frac43.
+\]
+
+For these parameters the assignment of copies can be made directly. Assign \(d\) copies of each matching edge to each endpoint. Assign \(2(d-j)\) copies of each path edge \(j,j+1\) to position \(j\) and \(2j\) to position \(j+1\). A position \(j\) receives at most
+\[
+   d+2(j-1)+2(d-j)=3d-2
+\]
+copies, including the two end positions. The resulting incidence multigraph has \(O(nd^2)\) edges. Coloring it and performing all \(3d-2\) dynamic programs takes \(O(nd^2\log(d+1))\) operations with \(s\) fixed. For fixed \(d\) this is linear in \(nd\). Clearing denominators of the weights uses at most the sum of their bit lengths for the common denominator. All costs are sums of polynomially many such scaled weights, giving polynomial bit complexity.
+\end{proof}
+
+\lead{A sharper bound on irregular inputs} Define
+\[
+ \lambda(Q)=\max\left\{1,\ \max_{\varnothing\ne W\subseteq V(Q)} \frac{|E(Q[W])|}{|W|}\right\}.
+\]
+Write \(\lambda(Q)=a/b\) in lowest terms. Lemma~\ref{lem:retention} and \eqref{eq:average} give the factor \(2-1/\lambda(Q)\). If \(G\) is \(d\)-regular and \(d\ge2\), equality holds in \eqref{eq:d} for \(W=V(Q)\), so \(\lambda(Q)=(3d-2)/(2d)\).
+
+\lead{Example} In Figure~\ref{fig:blocks}(b), delete the leaves \(p_3,q_1\). Three internally disjoint paths of lengths \(4,4,6\) join \(a_2\) and \(b_2\). Their union has 13 vertices and 14 edges. Deleting any vertex from this union leaves at most one cycle. Adding leaves cannot increase a density greater than one. Thus \(\lambda(Q)=14/13\), and the resulting factor is \(15/14\), improving the degree-only value \(8/7\). Here the two vertices \(a,b\) of degree three use the colors \((1,2,3)\) and \((2,3,1)\), respectively, on their edges to \(p,q,r\) in that order.
+
+\newpage
+\section{A direct bound for graphs of bounded degree}\label{sec:general}
+This section works directly on a graph \(J\), with no assumption on its origin or bipartiteness. We use the exponential-clock rounding method for Set Cover~\cite{GowdaEtAl}. Our analysis keeps track of one specific dependence. If \(u\) is adjacent to \(v\), the clock of \(u\) competes with \(v\) in both \(N[u]\) and \(N[v]\).
+
+\begin{theorem}[Direct approximation]\label{thm:clock}
+For each fixed \(k\ge2\), graphs of maximum degree at most \(k\) admit a deterministic polynomial-time approximation for minimum weight dominating set with factor
+\begin{equation}\label{eq:alpha}
+ \alpha_k=(k+1)\left(1-\prod_{j=1}^k\frac{jk}{1+jk}\right)
+          +\prod_{j=1}^k\frac{j(k-1)}{k+1+j(k-1)} .
+\end{equation}
+In particular, \(\alpha_3=25/14\) and \(\alpha_4=12035/6006\approx2.00383\).
+\end{theorem}
+
+\lead{The relaxation and the rounding rule} Write \(x(A)=\sum_{v\in A}x_v\), and use the analogous notation for \(y\). Solve the primal and dual linear programs
+\begin{equation}\label{eq:lp}
+ \begin{aligned}
+  \min\ &\textstyle\sum_v w(v)x_v
+   & \text{subject to}\quad x(N[u])&\ge1\quad(\forall u), & x&\ge0,\\
+  \max\ &\textstyle\sum_u y_u
+   & \text{subject to}\quad y(N[v])&\le w(v)\quad(\forall v), & y&\ge0.
+ \end{aligned}
+\end{equation}
+Let \(\LP(J)\) denote their common optimum. Thresholding \(x_v\ge1/(k+1)\) gives factor \(k+1\) since each primal constraint contains at most \(k+1\) terms. We use the same relaxation as follows. Cap \(x_v\) at one, which preserves feasibility and optimality. Take independent clock times \(Z_v\) with \(\Prb(Z_v>t)=e^{-x_vt}\) for \(t\ge0\), using \(+\infty\) for a zero rate. Put \(v\) in \(D\) if it rings first in at least one closed neighborhood. Every neighborhood contains a positive rate and therefore has a winner.
+
+\begin{lemma}[A bound for one vertex]\label{lem:marginal}
+If \(x_v=z\) and \(a=1-z\), its selection probability is at most
+\begin{equation}\label{eq:fk}
+ f_k(z)=1-\prod_{j=1}^k\frac{ja}{z+ja}
+         +z\prod_{j=1}^k\frac{j(k-1)a}{k+j(k-1)a}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+The endpoints \(z=0,1\) are immediate. Condition on \(Z_v=t\) for \(0<z<1\). In each of the neighborhoods containing \(v\), the competitors have total rate at least \(a\). Call \(N[v]\) the central neighborhood. Index the others by the neighbors \(u_i\) of \(v\).
+
+Splitting a common competitor into independent copies across neighborhoods can only increase the probability of winning somewhere. Indeed, fix all other clocks. If a win still depends on that competitor, one late clock suffices before splitting, and at least one of the corresponding copies ringing late suffices afterwards.
+
+Retain the clock of \(u_i\) jointly in the central neighborhood and \(N[u_i]\), and split off its other occurrences. Make all other competitors private to their neighborhoods. Choose \(0\le b_i\le x_{u_i}\) with \(\sum_i b_i=a\). Represent the clock of \(u_i\) as the minimum of independent clocks of rates \(b_i\) and \(x_{u_i}-b_i\). Keep the first in both neighborhoods and discard the second from the central one. In \(N[u_i]\), reduce the remaining private rate to \(a-b_i\), which is possible by feasibility. Reducing rates favors \(v\). Pad to \(k\) neighbors by adding extra winning opportunities with \(b_i=0\) and private rate \(a\).
+
+\newpage \noindent The \(k\) noncentral competitions now use disjoint clocks, so the probability of at least one such win is \(1-(1-e^{-at})^k\). A central win occurs when every shared clock is late. To win only there, each private minimum must be earlier than \(t\). Write \(q=e^{-at}\). The conditional probability of selection satisfies
+\begin{equation}\label{eq:joint}
+ \begin{aligned}
+ \Prb(v\in D\mid Z_v=t)
+   &\le 1-(1-q)^k+q\prod_{i=1}^k(1-e^{-(a-b_i)t})\\
+   &\le 1-(1-q)^k+q(1-e^{-(k-1)at/k})^k .
+ \end{aligned}
+\end{equation}
+The second inequality uses the arithmetic--geometric mean inequality followed by concavity of \(r\mapsto1-e^{-rt}\). Integration against \(ze^{-zt}\,dt\) gives \eqref{eq:fk}, using
+\[
+ \int_0^\infty s e^{-st}(1-e^{-rt})^k\,dt =\prod_{j=1}^k\frac{jr}{s+jr}\qquad(s,r>0),
+\]
+which follows by the substitution \(u=e^{-rt}\) and integration by parts.
+\end{proof}
+
+\begin{lemma}[Concavity]\label{lem:concavity}
+The function \(f_k\) is concave on \([0,1]\).
+\end{lemma}
+\begin{proof}
+Fix \(0<z<1\) and put \(a=1-z\). The right side of \eqref{eq:joint} is the exact conditional probability in the comparison model with \(b_i=a/k\). Divide all competitor rates by \(a\). There are \(k\) shared clocks of rate \(1/k\) and \(k\) private clocks of rate \(1-1/k\). Group zero contains all shared clocks. For \(1\le i\le k\), group \(i\) pairs shared clock \(i\) with private clock \(i\). Each group has total rate one. Write \(A_i\) for its set of clocks, and \(T_i\) for their minimum. Let \(M=\max_i T_i\). In the unscaled model the winning threshold for \(v\) is \(M/a\), so
+\[
+                  1-f_k(z)=\E[\exp(-zM/a)] .
+\]
+
+Assign a tie for the maximum to the first group in a fixed order. If clock \(r\in A_i\) with rate \(\lambda_r\) gives \(T_i=t\), the joint density for this minimum and its identity is \(\lambda_r e^{-t}\). For \(i\) to be the assigned group, every earlier group must have a clock outside \(A_i\) ringing before \(t\). Each later group must do the same unless it contains \(r\), in which case it already has a clock at \(t\). Let \(C_{ir}\) be the maximum over these required groups of their earliest time outside \(A_i\). Use \(0\) for no requirements and \(+\infty\) for an impossible one. The variable \(C_{ir}\) depends only on clocks outside \(A_i\). Ties between distinct finite clocks have probability zero. The density contribution for this choice of \(i,r\) is therefore \(\lambda_r e^{-t}\Prb(C_{ir}<t)\). Since \(1+z/a=1/a\), integration gives
+\[
+  1-f_k(z) =\sum_i\sum_{r\in A_i}\lambda_r\, \E\!\left[\int_{C_{ir}}^\infty e^{-t/a}\,dt\right] =\sum_i\sum_{r\in A_i}\lambda_r\,\E[a e^{-C_{ir}/a}].
+\]
+For fixed \(c\ge0\) the second derivative of \(a e^{-c/a}\) is \(c^2 e^{-c/a}/a^3\ge0\). The term for \(c=+\infty\) is zero. The normalized clocks have a distribution independent of \(a\), so the sum is convex in \(a=1-z\). Continuity handles the endpoints.
+\end{proof}
+
+\newpage
+\begin{proof}[Proof of Theorem~\ref{thm:clock}]
+Let \(D\) be the set selected by the clocks and let \(p_v=\Prb(v\in D)\). If \(p_v>0\), then \(x_v>0\) and complementary slackness gives \(w(v)=y(N[v])\). If \(y_u>0\), then \(x(N[u])=1\). Padding \(N[u]\) with zero coordinates to size \(k+1\) and using \(f_k(0)=0\), Lemmas~\ref{lem:marginal} and \ref{lem:concavity} give
+\[
+ \sum_{v\in N[u]}p_v\le \sum_{v\in N[u]}f_k(x_v) \le(k+1)f_k(1/(k+1))=\alpha_k\qquad(y_u>0).
+\]
+Exchanging the order of summation and applying duality now gives
+\[
+ \E\,w(D)=\sum_u y_u\sum_{v\in N[u]}p_v \le\alpha_k\sum_u y_u =\alpha_k\LP(J)\le\alpha_k\gamma_w(J).
+\]
+
+\lead{Deterministic implementation} Reveal only the order of positive-rate clocks. A vertex is selected precisely when it covers a demand that is still uncovered. If \(U\) is the set of uncovered demands, all their candidate clocks remain unrevealed. By the memoryless property the residual order has the same law as a fresh race with the original rates. For \(x_v>0\), the probability that \(v\) will be selected in the residual race is
+\begin{equation}\label{eq:ie}
+ p_v(U)=
+ \sum_{\varnothing\ne T\subseteq U\cap N[v]}
+ (-1)^{|T|+1}\,\frac{x_v}{x(\bigcup_{u\in T} N[u])}.
+\end{equation}
+Indeed, winning every neighborhood indexed by \(T\) means being first in their union. This proves \eqref{eq:ie} by inclusion--exclusion. Write \(R(U)=\sum_{v:x_v>0}w(v)p_v(U)\). For \(U\ne\varnothing\), the next useful clock belongs to a positive-rate \(v\) with \(N[v]\cap U\ne\varnothing\). Write \(I(U)\) for these candidates. Conditioning on which one rings first gives
+\[
+ R(U)=\sum_{v\in I(U)}\frac{x_v}{x(I(U))} \bigl(w(v)+R(U\setminus N[v])\bigr).
+\]
+Starting with \(D=\varnothing\) and \(U=V(J)\), repeatedly choose \(v\in I(U)\) minimizing \(w(v)+R(U\setminus N[v])\), add \(v\) to \(D\), and remove its covered demands from \(U\). This never increases the paid cost plus residual expectation. There are at most \(|V(J)|\) steps. Formula~\eqref{eq:ie} has at most \(2^{k+1}-1\) terms per vertex, each with a positive denominator. Rational LP solutions of polynomial encoding length and exact rational arithmetic therefore suffice for fixed \(k\).
+\end{proof}
+
+\lead{The constant for \(k=4\)} Substituting \(z=1/5\) into \eqref{eq:fk} gives
+\[
+ \alpha_4= 5\left(1-\frac45\cdot\frac89\cdot\frac{12}{13}\cdot\frac{16}{17}\right) +\frac38\cdot\frac6{11}\cdot\frac9{14}\cdot\frac{12}{17} =\frac{12035}{6006}.
+\]
+
+\newpage
+\section{From the expansion to the input graph}\label{sec:transfer}
+The graph \(G\) has no weights. Write \(\pi(x)=u\) when \(x\) belongs to a block of owner \(u\). Let \(w\) be a nonnegative weight function on \(B\) and write \(w(D)=\sum_{x\in D}w(x)\).
+
+\begin{proposition}\label{prop:projection}
+Let \(G\) be bipartite with \(n\) vertices and maximum degree at most \(d\), and let \(d\ge1\).
+\begin{enumerate}
+\item For every dominating set \(D\) of \(B\), \(\pi(D)=V(G)\).
+\item For every dominating set \(D\) of \(B\) and every dominating set \(S\) of \(G\), \(\card{\pi(D)}\le(d+1)\card{S}\). Equality holds for \(G=K_{1,d}\) with \(S\) its center.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(1) Every block meets \(D\) by the argument for \(L_3,R_3\) in Lemma~\ref{lem:unit}. (2) A vertex of \(S\) dominates at most \(d+1\) vertices of \(G\), so \(n\le(d+1)\card S\). Then \(\card{\pi(D)}=n\) by~(1). For \(K_{1,d}\), \(n=d+1\) and \(\gamma(G)=1\).
+\end{proof}
+
+\lead{Lift and decoder} A \emph{lift} with loss \(c_L\) sends every dominating set \(S\) of \(G\) to a dominating set \(L(S)\) of \(B\) with \(w(L(S))\le c_L\card S\). A \emph{decoder} with loss \(c_P\) sends every dominating set \(D\) of \(B\) to a dominating set \(P(D)\) of \(G\) with \(\card{P(D)}\le c_P\,w(D)\).
+
+\begin{theorem}[Conditional transfer]\label{thm:transfer}
+Let \(L\) be a lift with loss \(c_L\), let \(P\) be a decoder with loss \(c_P\ge0\), and let \(\rho\ge0\). Let \(D\) be a dominating set of \(B\) with \(w(D)\le\rho\,w(D')\) for every dominating set \(D'\) of \(B\). Then \(P(D)\) is a dominating set of \(G\) and
+\[
+ \card{P(D)}\le c_Lc_P\rho\,\card S\qquad \text{for every dominating set }S\text{ of }G.
+\]
+\end{theorem}
+\begin{proof}
+Since \(L(S)\) is a dominating set of \(B\), \(\card{P(D)}\le c_P\,w(D)\le c_P\rho\,w(L(S))\le c_Lc_P\rho\card S\).
+\end{proof}
+
+\noindent In particular, an algorithm that returns for every weight function a dominating set of \(B\) of weight at most \(\rho_d\) times the minimum, together with a polynomial-time lift and decoder, gives a dominating set of \(G\) with at most \(c_Lc_P\rho_d\) times the minimum number of vertices.
+
+\begin{remark}[Known hardness]\label{rem:hardness}
+Minimum dominating set is hard to approximate on bipartite graphs.
+\begin{enumerate}
+\item It is NP-hard to approximate within \(1+1/390\) on bipartite graphs of maximum degree at most \(3\)~\cite[Theorem~6]{ChlebikDom2008}.
+\item There are absolute constants \(C>0\) and \(B_0\ge3\) such that for every \(B\ge B_0\) it is NP-hard to approximate within \(\ln B-C\ln\ln B\) on bipartite graphs of maximum degree at most \(B\)~\cite[Theorem~3]{ChlebikDom2008}. The proof uses the result of Trevisan for Set Cover with sets of size at most \(B\)~\cite{Trevisan2001}.
+\item For each fixed \(0<\eps<1\), the Set Cover gap~\cite{DinurSteurer2014} and the bipartite incidence reduction~\cite{ChlebikDom2008} give hardness within \((1-\eps)\ln n\) for unrestricted degree. Only item~2 is needed below.
+\end{enumerate}
+\end{remark}
+
+\lead{Inherited weights} For a weighted input \(G=K_2\) with weights \(\omega\) taking values \(1\) and \(M>1\), give \(B\) the weights \(\omega\circ\pi\). The minimum weight of a dominating set of \(G\) is \(1\), and every dominating set of \(B\) has weight at least \(M+1\) by Proposition~\ref{prop:projection}(1).
+
+\newpage
+\section{Binary weights and an explicit decoder}\label{sec:binary}
+Fix the vertex order of the input. Suppose that we have a dominating set \(A\) of \(G\) and an integer \(b\) with
+\begin{equation}\label{eq:bracket}
+       1\le b\le\gamma(G)\le |A|.
+\end{equation}
+The following construction separates the information needed to recover \(S\) from the cost of certifying its size. It uses the original edges of \(B\) for every \(d\ge1\). For an edgeless input one may use a single unused color, or solve it directly as in Section~\ref{sec:blocks}.
+
+\begin{theorem}[Binary weights]\label{thm:binary}
+Given \eqref{eq:bracket}, one can construct \(w:V(B)\to\{0,1\}\), a lift \(L\) and a decoder \(P\) in polynomial time such that
+\[
+ \gamma_w(B)=b,\qquad w(L(S))=|S|,\qquad P(L(S))=S
+\]
+for every dominating set \(S\) of \(G\). For every dominating set \(D\) of \(B\), the set \(P(D)\) dominates \(G\) and \(\card{P(D)}\le (|A|/b)\,w(D)\).
+\end{theorem}
+\begin{proof}
+Let \(U_b\) be the first \(b\) vertices of \(G\). For each \(u\), put
+\[
+ C_u=N_B[L_3(u,1)]=\{L_3(u,1)\}\cup\{R_i(u,1):0\le i\le3\}.
+\]
+These closed neighborhoods are disjoint because index three has no outside neighbor. Assign weight one precisely on
+\begin{equation}\label{eq:binaryweights}
+    W=\bigcup_{u\in U_b} C_u\ \cup\ \{L_2(u,1):u\in V(G)\}.
+\end{equation}
+Every dominating set meets every \(C_u\), so its weight is at least \(b\). The set \(Z=\bigcup_{u,j}\{L_0(u,j),R_0(u,j)\}\) dominates each block internally. The two vertices cover themselves and all vertices of opposite side with positive index. Exactly one vertex of \(Z\) lies in each \(C_u\), namely \(R_0(u,1)\), and \(Z\) avoids all \(L_2(u,1)\). Hence \(w(Z)=b=\gamma_w(B)\).
+
+For \(S\) dominating \(G\), let \(F(S)\) be its first \(|S|-b\) vertices, well defined by \eqref{eq:bracket}. Set
+\begin{equation}\label{eq:binarylift}
+ L(S)=Z\cup\{L_1(u,1):u\in S\}\cup\{L_2(u,1):u\in F(S)\}.
+\end{equation}
+The \(L_1\) vertices are free and the extra \(L_2\) vertices cost \(|S|-b\) in total. The lift contains \(Z\) and costs exactly \(|S|\).
+
+For any dominating \(D\) write \(T(D)=\{u:L_1(u,1)\in D\}\) and define
+\begin{equation}\label{eq:binarydecoder}
+ P(D)=
+ \begin{cases}
+ T(D),&\text{if \(T(D)\) dominates \(G\) and \(|T(D)|\le w(D)\),}\\
+ A,&\text{otherwise.}
+ \end{cases}
+\end{equation}
+The first branch costs at most \(w(D)\), and the second costs \(|A|\le(|A|/b)w(D)\). Since \(T(L(S))=S\), the first branch recovers every lifted set. Given \(A,b\), the construction and the two maps require \(O(nd+m)\) operations with indexed vertices.
+\end{proof}
+
+\lead{A checkable case of unit loss} If the closed neighborhoods of the members of \(A\) are disjoint, every dominating set must meet these \(|A|\) disjoint sets. Thus one can take \(b=|A|\) and obtain \(c_L=c_P=1\) at any degree. This test applies, for example, to the centers of disjoint stars.
+
+\section{Degree-independent loss}\label{sec:uniform}
+\lead{An unconditional choice} Let a polynomial-time algorithm on \(G\) return a dominating set \(A\) with a known rational guarantee \(r\ge1\), so \(|A|\le r\gamma(G)\). Set \(b=\lceil |A|/r\rceil\). Integrality of \(\gamma(G)\) gives \eqref{eq:bracket}, and Theorem~\ref{thm:binary} yields
+\[
+             c_L=1,\qquad c_P=|A|/b\le r .
+\]
+For example, greedy cover on the closed neighborhoods gives \(r=H_{d+1}\)~\cite{Chvatal1979}. For \(d\ge2\), the unweighted Set Cover bound of Duh and F{\"u}rer~\cite{DuhFurer1997} gives \(r=H_{d+1}-1/2\). Both bounds apply to irregular inputs. The decoder may recompute \(A\) using deterministic tie breaking. Since \(P(Z)=A\), the quality of this construction on the known optimum \(Z\) is precisely that of the initial solution.
+
+\begin{theorem}[Degree-independent transfer]\label{thm:equivalence}
+For the unweighted input problem of Section~\ref{sec:transfer}, the following statements are equivalent.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item There is an absolute \(1\le c<\infty\) such that for every bipartite input of maximum degree \(d\ge1\), a polynomial-time procedure computes nonnegative rational weights on \(B\) and provides polynomial-time maps \(L,P\) satisfying the two loss inequalities with \(c_Lc_P\le c\).
+\item P = NP.
+\item The transfer in item~1 can be realized with binary weights, \(c_L=c_P=1\), and \(P(L(S))=S\) for every dominating set \(S\).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Assume item~1. Choose a fixed integer \(k\ge B_0\) so large that \(\ln k-C\ln\ln k>4c/3\), using Remark~\ref{rem:hardness}(2). For each input of actual degree \(1\le d\le k\), apply Theorems~\ref{thm:main} and~\ref{thm:transfer} to obtain factor \(c\rho_d<4c/3\). Edgeless inputs are solved directly. The resulting polynomial-time algorithm on the entire class of degree at most \(k\) implies item~2. Even the greedy factor \(H_5\) on \(B\) suffices for this implication by choosing \(k\) with a larger threshold.
+
+Assume item~2. The question whether there exists a dominating set of size at most \(t\) consistent with prescribed vertex inclusions and exclusions belongs to NP~\cite{GareyJohnson1979}. If P = NP, one can first find the minimum feasible \(t\), then fix each vertex in turn, excluding it whenever feasibility is preserved. This produces an optimum \(A\) in polynomial time. Set \(b=|A|\) in Theorem~\ref{thm:binary} to obtain item~3. Item~3 implies item~1.
+\end{proof}
+
+\lead{Quantitative consequence} Unless P = NP, any polynomial-time transfer with a uniform loss bound \(c(k)\) for all inputs of degree at most \(k\) must satisfy, for all sufficiently large \(k\),
+\[
+ c(k)\ \ge\ \frac{\ln k-C\ln\ln k}{\rho_k} =\frac{3k-2}{4(k-1)}(\ln k-C\ln\ln k).
+\]
+Indeed \(\rho_d\le\rho_k\) for \(1\le d\le k\), so any smaller bound contradicts Remark~\ref{rem:hardness}(2). The logarithmic order of the unconditional construction is therefore necessary under this assumption.
+
+\par\medskip
+\noindent\begin{minipage}{\linewidth}
+\centering
+\captionof{table}{Selected polynomial-time approximation guarantees. The input degrees are \(k=\Delta(J)\) and \(d=\Delta(G)\). Arbitrary weights are nonnegative.}
+\label{tab:summary}
+\small \setlength{\tabcolsep}{5pt} \renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
+\toprule
+Graph & Weights & Method & Factor \\
+\midrule
+\(J\), any \(k\) & Arbitrary & Greedy~\cite{Chvatal1979} & \(H_{k+1}\le1+\ln |V(J)|\)\\
+\(J\), \(k\le4\) & Arbitrary & Greedy~\cite{Chvatal1979} & \(H_5=137/60\)\\
+\(J\), \(k\le4\) & Arbitrary & Theorem~\ref{thm:clock} & \(12035/6006\approx2.0038\)\\
+\(J\), \(k\le4\) & Unit & Semi-local search~\cite{DuhFurer1997}& \(H_5-1/2=107/60\)\\
+\midrule
+\(B_\chi(G)\), \(d\ge2\) & Arbitrary & Theorem~\ref{thm:main}& \(4(d-1)/(3d-2)\)\\
+\(B_\chi(G)\), \(d\ge1\) & Unit & Lemma~\ref{lem:unit} & \(1\) (exact)\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\par
+
+\section{Lean formalization}\label{sec:lean}
+The Lean~4~\cite{deMoura2021} files use Mathlib~\cite{Mathlib2020}. A graph is a relation \(A\) on a type \(V\), and a set \(D\) dominates the relation \(R\) if every vertex is in \(D\) or is related to a vertex of \(D\) (\lean{IsDom}). The edge coloring of \(G\) is the hypothesis \texttt{EdgeColored A col}: \(A\) is symmetric and loopless, and \lean{col} is symmetric and proper. The expansion is \texttt{bexp A col} on the vertices \texttt{Vtx V d}, which are the tuples \((u,j,s,i)\) with \(s\in\{L,R\}\) and \(i<4\). The theorem \lean{Mwds.main} states the following.
+\begin{enumerate}
+\item \texttt{bexp A col} is symmetric, loopless and bipartite.
+\item Every dominating set of \(B\) has at least \(2nd\) vertices, and some dominating set has exactly \(2nd\).
+\item Every dominating set of \(B\) has a vertex owned by every vertex of \(G\).
+\item If every vertex of \(G\) has at most \(\Delta\) neighbors, then \(\card{\pi(D)}\le(\Delta+1)\card S\).
+\item Let \(A\) be a dominating set of \(G\) and \(b\) an integer with \(1\le b\le\gamma(G)\). There are weights \(w\) with values in \(\{0,1\}\), a dominating set \(Z\) of \(B\) with \(w(Z)=b\) such that every dominating set of \(B\) has weight at least \(b\), a lift \(L\) with loss \(1\) and a decoder \(P\) with loss \(\card A/b\) such that \(w(L(S))=\card S\) and \(P(L(S))=S\) for every dominating set \(S\) of \(G\). If \(D\) dominates \(B\) and \(w(D)\le\rho\,w(D')\) for every dominating set \(D'\) of \(B\), then \(P(D)\) dominates \(G\) and \(\card{P(D)}\le(\card A/b)\,\rho\,\card S\) for every dominating set \(S\) of \(G\) (Theorems~\ref{thm:binary} and~\ref{thm:transfer}).
+\end{enumerate}
+Running times are not modelled. Lean also proves \(\rho_d<4/3\) for \(d\ge2\) and the values \(\rho_2=1\), \(\rho_3=8/7\), \(\rho_4=6/5\). The proofs of Theorems~\ref{thm:main} and~\ref{thm:clock}, Theorem~\ref{thm:equivalence} and the results cited in Remark~\ref{rem:hardness} are not formalized.
+
+\begin{itemize}\raggedright
+\item Proposition~\ref{prop:structure} (symmetric, loopless, bipartite): \lean{Mwds.bexp_symm}, \lean{Mwds.bexp_irrefl}, \lean{Mwds.bexp_side}.
+\item Lemma~\ref{lem:unit} (blocks): \lean{Mwds.unpaired_two}, \lean{Mwds.paired_three}, \lean{Mwds.four_le}.
+\item Lemma~\ref{lem:unit} (\(\gamma(B)=2nd\)): \lean{Mwds.card_ge}, \lean{Mwds.exists_dom}, \lean{Mwds.gamma_expansion}.
+\item Proposition~\ref{prop:projection}: \lean{Mwds.owners_univ}, \lean{Mwds.proj_univ}, \lean{Mwds.proj_ratio}, \lean{Mwds.card_le_of_dom}.
+\item Theorem~\ref{thm:transfer}: \lean{Mwds.transfer}.
+\item Theorem~\ref{thm:binary}: \lean{Mwds.binary}, with \lean{Mwds.zset_dom}, \lean{Mwds.zset_wt}, \lean{Mwds.dom_weight}, \lean{Mwds.liftset_wt} and \lean{Mwds.tset_lift}.
+\item Values of \(\rho_d\): \lean{Mwds.rho_lt}.
+\item All of the above: \lean{Mwds.main}.
+\end{itemize}
+
+\subsection*{AI Provenance}
+The author would like to thank Royce Ortiz for his support, which made it possible for the author to have access to the AI used in this work. The author used AI to assist in deriving the proofs, in writing the Lean 4 formalization, and in preparing this manuscript. After using AI, the author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
+
+\bibliographystyle{abbrvnat}
+\bibliography{biblio}
+\end{document}
