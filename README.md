@@ -4,7 +4,7 @@ Repository: Yeshua, https://github.com/frankvegadelgado/yeshua
 
 PyPI package: Yeshua, https://pypi.org/project/yeshua
 
-Prove2.me theorem: https://prove2.me/theorems/f402e156-77ab-572e-9e38-de5c2e721286
+Prove2.me theorem: https://prove2.me/theorems/f53889ed-9681-5810-b037-f2687c7c9154
 
 Lean 4 formalization and manuscript (`doc/paper.tex`). A proper edge colouring of a bipartite graph `G` of maximum degree `Δ` with `Δ` colours defines the occurrence graph `B(G)`: the vertices `(u, c)` for every vertex `u` and colour `c`, and for an edge `u - v` of colour `j` the edges `(u, j) - (v, j)`, `(u, j+1) - (v, j)` and `(u, j-1) - (v, j-1)`, in either order. It is bipartite with maximum degree at most `4` and `Δ n` vertices, so every maximal independent set is a `4`-approximation of the minimum independent dominating set. The decoder visits the vertices of `G` by decreasing number of occurrences in the chosen set and takes a vertex when it is independent of those already taken. It returns an independent dominating set, and it returns `D` when the set contains all occurrences of an independent dominating set `D`. If the algorithm (colouring, maximal independent set of `B(G)`, decoder) returns a set of size less than `δ Δ` times the minimum for a large `Δ`, this gives P = NP by the hardness of Chlebík and Chlebíková (Theorem 5, *Information and Computation* 206 (2008)). The constant `δ` is taken in the range `2/5 < δ < 1`, an additional hypothesis.
 

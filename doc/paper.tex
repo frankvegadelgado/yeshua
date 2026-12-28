@@ -257,7 +257,7 @@ The graph \(B(G)\) has \(\max(\Delta,3)\,n\) vertices, and the largest has 49900
 We also compared Yeshua with the greedy maximal independent set of \(G\) itself. On the 140 instances with \(i(G)\) known, Yeshua returned a smaller set in 35, a larger set in 54 and a set of the same size in 51 instances. On all 241 instances the numbers are 49, 93 and 99.
 
 \section{Formal verification in Lean 4}\label{sec:lean}
-The Lean~4 project \texttt{Mids} formalizes the results above~\cite{Vega2026Yeshua,deMoura2021,Mathlib2020}. A graph is a relation on a finite type. The structure \lean{Mids.EdgeColored} states that the relation is symmetric and loopless and that the coloring is symmetric and proper; its existence for bipartite graphs is König's theorem and is a hypothesis. The modules \lean{Basic}, \lean{Occurrence}, \lean{Decoder}, \lean{Main} and \lean{PNP} contain no \texttt{sorry}.
+The Lean~4 project \texttt{Mids} formalizes the results above~\cite{Vega2026Yeshua,deMoura2021,Mathlib2020}. The theorem \lean{Mids.pnp} is also published on Prove2.me~\cite{Vega2026YeshuaP2M}. A graph is a relation on a finite type. The structure \lean{Mids.EdgeColored} states that the relation is symmetric and loopless and that the coloring is symmetric and proper; its existence for bipartite graphs is König's theorem and is a hypothesis. The modules \lean{Basic}, \lean{Occurrence}, \lean{Decoder}, \lean{Main} and \lean{PNP} contain no \texttt{sorry}.
 
 \begin{itemize}\raggedright
 \item Lemma~\ref{lem:ratio}\enspace \lean{Mids.ind_card_le}, \lean{Mids.ids_card_le}.
