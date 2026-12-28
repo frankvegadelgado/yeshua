@@ -1,7 +1,7 @@
 module
 
 public import Mathlib
-public import yeshua.Basic
+public import Mids.Basic
 
 @[expose] public section
 
@@ -22,7 +22,7 @@ vertex has an edge of each colour.
 
 open scoped Classical
 
-namespace yeshua
+namespace Mids
 
 section Occurrence
 
@@ -232,4 +232,4 @@ theorem occ_card_le_five (h : EdgeColored A col) {S : Finset (V × Fin (k + 3))}
 
 end Occurrence
 
-end yeshua
+end Mids
