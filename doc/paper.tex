@@ -58,7 +58,7 @@
 \smallskip
 \begin{quote}
 \small\noindent\textbf{\color{ink}Abstract.}
-We study the minimum independent dominating set problem on bipartite graphs of maximum degree \(\Delta\). A proper edge coloring with \(\Delta\) colors defines the occurrence graph \(B(G)\) of \(G\). It is bipartite and has maximum degree at most four, so every maximal independent set of \(B(G)\) is a 4-approximation. A decoder visits the vertices of \(G\) by decreasing number of occurrences in the chosen set and takes a vertex when it is independent of those already taken. It returns an independent dominating set of \(G\), and it returns \(D\) when the chosen set contains all occurrences of an independent dominating set \(D\). The algorithm computes the coloring, a maximal independent set of \(B(G)\) and its decoding. Let \(\delta\) be the constant of Chlebík and Chlebíková with \(2/5<\delta<1\), an additional hypothesis. If the algorithm returns a set of size less than \(\delta\Delta\,\gamma_i(G)\) for a large \(\Delta\), then P = NP. The Python package Yeshua implements the algorithm and runs in time \(O(nm+kn\log(kn))\) with \(k=\max(\Delta,3)\), where \(n\) and \(m\) are the numbers of vertices and edges of \(G\).
+We study the minimum independent dominating set problem on bipartite graphs of maximum degree \(\Delta\). A proper edge coloring with \(\Delta\) colors defines the occurrence graph \(B(G)\) of \(G\). It is bipartite and has maximum degree at most four, so every maximal independent set of \(B(G)\) is a 4-approximation. A decoder visits the vertices of \(G\) by decreasing number of occurrences in the chosen set and takes a vertex when it is independent of those already taken. It returns an independent dominating set of \(G\), and it returns \(D\) when the chosen set contains all occurrences of an independent dominating set \(D\). The algorithm computes the coloring, a maximal independent set of \(B(G)\) and its decoding. Let \(\delta\) be the constant of Chlebík and Chlebíková with \(2/5<\delta<1\), an additional hypothesis. If the algorithm returns a set of size less than \(\delta\Delta\,\gamma_i(G)\) for a large \(\Delta\), then P = NP. The Python package Yeshua implements the algorithm and runs in time \(O(nm+kn\log(kn))\) with \(k=\max(\Delta,3)\), where \(n\) and \(m\) are the numbers of vertices and edges of \(G\). On 241 bipartite test graphs it returned a minimum independent dominating set in 7 of the 140 instances with known optimum, with a median ratio of 1.548 and a maximum of 9.571.
 \end{quote}
 \noindent{\small\textbf{2020 Mathematics Subject Classification.} Primary 05C69, 68W25. Secondary 05C15, 05C70, 68Q17.}\par \noindent{\small\textbf{Keywords.} Independent dominating set, bipartite graph, bounded degree, maximal independent set, edge coloring, approximation algorithms.}
 
@@ -86,7 +86,7 @@ Maximum degree \(\Delta\) & \(\delta\Delta\) for a constant \(\delta>0\) and lar
 There are constants \(\delta>0\) and \(\Delta_0\) such that for every \(\Delta\ge\Delta_0\) it is NP-hard to approximate the minimum independent dominating set within \(\delta\Delta\) on bipartite graphs of maximum degree at most \(\Delta\).
 \end{theorem}
 
-The goal is to reduce the problem on a bipartite graph \(G\) of maximum degree \(\Delta\) to a graph of maximum degree four, where a maximal independent set is a 4-approximation. Section~\ref{sec:occurrence} defines the occurrence graph \(B(G)\). Section~\ref{sec:ratio} proves the ratio. Section~\ref{sec:decoder} defines the decoder. Section~\ref{sec:transfer} states the algorithm and its consequence for P = NP. Section~\ref{sec:time} gives the running time of the Python implementation. Section~\ref{sec:lean} lists the Lean~4 formalization.
+The goal is to reduce the problem on a bipartite graph \(G\) of maximum degree \(\Delta\) to a graph of maximum degree four, where a maximal independent set is a 4-approximation. Section~\ref{sec:occurrence} defines the occurrence graph \(B(G)\). Section~\ref{sec:ratio} proves the ratio. Section~\ref{sec:decoder} defines the decoder. Section~\ref{sec:transfer} states the algorithm and its consequence for P = NP. Section~\ref{sec:time} gives the running time of the Python implementation. Section~\ref{sec:exp} reports experiments with it. Section~\ref{sec:lean} lists the Lean~4 formalization.
 
 \section{The occurrence graph}\label{sec:occurrence}
 Let \(\Delta\ge3\) and let \(G\) be a graph with no loops and with a proper edge coloring by the colors \(0,1,\dots,\Delta-1\), that is, two edges with a common endpoint have different colors. A bipartite graph of maximum degree \(\Delta\) has such a coloring by K\H{o}nig's theorem~\cite{Konig1916}, and it is computed in polynomial time~\cite{ColeOstSchirra2001}. Take colors modulo \(\Delta\). The \emph{occurrence graph} \(B(G)\) has the vertices \((u,c)\) for every vertex \(u\) of \(G\) and every color \(c\), so \(\Delta n\) vertices. The vertex \((u,c)\) is an occurrence of \(u\). For every edge \(u-v\) of \(G\) of color \(j\), taken in either order, \(B(G)\) has the edges
@@ -211,6 +211,50 @@ The sum of the steps is \(O(nm+kn\log(kn))\). The adjacency lists use \(O(n+m)\)
 
 The output is an independent dominating set by Theorem~\ref{thm:alg}, and step 8 checks it. If \(\Delta\le\Delta_0\), then \(k\le\max(\Delta_0,3)\) and \(m\le\Delta_0n/2\), so the time is \(O(n^2)\).
 \end{proof}
+
+\section{Experiments with the Python implementation}\label{sec:exp}
+We ran Yeshua on 241 bipartite graphs with 64 to 2197 vertices. The script \lean{car/car_bipartite.py} of the repository generates the instances and writes \lean{car/results/car_bipartite.csv} with one row per instance.
+
+The 16 families are random bipartite graphs with average degree 3, 6 and 20, balanced and with sides in ratio \(1{:}2\), random \(d\)-regular bipartite graphs with \(d\in\{3,4,8\}\), bipartite graphs with power-law degrees, bipartite double covers \(G\times K_2\) of random 3- and 5-regular graphs, a perfect matching plus random edges, random trees, paths, even cycles, 2D and 3D grids, grids with 30\% of the edges deleted, complete bipartite graphs, crown graphs, hypercubes and hypercubes with half of the edges. The instance \(K_{250,750}\) exceeded the limit of 600 seconds per instance and was skipped.
+
+The reference value \(i(G)\) is the minimum size of an independent dominating set. It is computed by the mixed integer program that minimizes \(\sum_v x_v\) subject to \(x_v+\sum_{u\in N(v)}x_u\ge 1\) for every vertex \(v\), \(x_u+x_v\le 1\) for every edge \(u-v\), and \(x_v\in\{0,1\}\), solved by HiGHS with a limit of 60 seconds. For paths, even cycles, complete bipartite graphs and crown graphs the closed forms \(\lceil n/3\rceil\), \(\min(a,b)\) and 2 are also used. The value \(i(G)\) is never given to Yeshua.
+
+The MILP proved optimality for 139 instances, and the closed form gave one more, so \(i(G)\) is known for 140 instances. For the other 101 instances the time limit was reached, and the dual bound \(L\) gives \(\lceil L\rceil\le i(G)\). The ratio of an instance is \(\card{D}/i(G)\), where \(D\) is the set returned by Yeshua. For the 101 instances without \(i(G)\), the ratio \(\card{D}/\lceil L\rceil\) is only an upper bound on \(\card{D}/i(G)\), and these instances are not counted in Table~\ref{tab:exp}.
+
+\begin{table}[ht]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{5.2cm}rrrrrrr@{}}
+\toprule
+Family & Inst. & Known & Opt. & Max ratio & Mean ratio & \(\Delta\) & Time (s) \\
+\midrule
+2D grid & 5 & 2 & 0 & 1.830 & 1.790 & 4 & 0.08 \\
+2D grid, 70\% edges kept & 13 & 12 & 0 & 1.567 & 1.494 & 4 & 0.15 \\
+3D grid & 5 & 1 & 0 & 2.423 & 2.423 & 6 & 0.09 \\
+complete bipartite & 3 & 3 & 3 & 1.000 & 1.000 & 375 & 4.20 \\
+crown graph & 4 & 4 & 4 & 1.000 & 1.000 & 499 & 38.99 \\
+double cover $G\times K_2$ of random regular & 26 & 6 & 0 & 1.500 & 1.437 & 5 & 0.42 \\
+even cycle & 5 & 5 & 0 & 1.499 & 1.491 & 2 & 0.06 \\
+hidden perfect matching + random edges & 26 & 18 & 0 & 2.000 & 1.640 & 14 & 0.49 \\
+hypercube & 3 & 2 & 0 & 4.000 & 3.333 & 10 & 0.02 \\
+hypercube, 50\% edges kept & 3 & 2 & 0 & 1.708 & 1.654 & 9 & 0.03 \\
+path & 5 & 5 & 0 & 1.499 & 1.491 & 2 & 0.05 \\
+power-law bipartite & 13 & 13 & 0 & 1.649 & 1.491 & 281 & 1.02 \\
+random bipartite (1{:}2) & 39 & 21 & 0 & 9.571 & 3.459 & 49 & 1.31 \\
+random bipartite (balanced) & 39 & 21 & 0 & 6.250 & 2.387 & 40 & 1.59 \\
+random d-regular bipartite & 39 & 12 & 0 & 3.333 & 2.281 & 8 & 0.64 \\
+random tree & 13 & 13 & 0 & 1.676 & 1.524 & 7 & 0.15 \\
+\midrule
+All & 241 & 140 & 7 & 9.571 & 2.023 & 499 & 49.29 \\
+\bottomrule
+\end{tabular}
+\caption{Results of Yeshua by family. The column ``Known'' counts the instances with \(i(G)\) known, ``Opt.'' those with \(\card{D}=i(G)\), and \(\Delta\) is the largest maximum degree in the family. The columns ``Max ratio'' and ``Mean ratio'' use only the instances with \(i(G)\) known. The last column is the total running time of Yeshua.}\label{tab:exp}
+\end{table}
+
+Among the 140 instances with \(i(G)\) known, Yeshua returned a minimum independent dominating set in 7 of them: the 3 complete bipartite graphs and the 4 crown graphs. The ratio is at most 1.5 on 51 instances and at most 2 on 112 instances, the median ratio is 1.548 and the maximum is 9.571. The maximum occurs on the three random unbalanced bipartite graphs with \(n=100\) and average degree 20, where \(i(G)=7\) and \(\card{D}=67\). On all 241 instances the size of \(D\) is at most \(\Delta\) times the upper bound on \(i(G)\), as every independent dominating set must be~\cite{ChlebikDom2008}.
+
+The graph \(B(G)\) has \(\max(\Delta,3)\,n\) vertices, and the largest has 499000 vertices and 998000 edges. The running time of Yeshua is 49.29 seconds in total over the 241 instances, with a median of 0.012 seconds per instance and a maximum of 34.33 seconds, on the crown graph with \(n=1000\) and 249500 edges. The MILP used 6862.9 seconds in total.
+
+We also compared Yeshua with the greedy maximal independent set of \(G\) itself. On the 140 instances with \(i(G)\) known, Yeshua returned a smaller set in 35, a larger set in 54 and a set of the same size in 51 instances. On all 241 instances the numbers are 49, 93 and 99.
 
 \section{Formal verification in Lean 4}\label{sec:lean}
 The Lean~4 project \texttt{Mids} formalizes the results above~\cite{Vega2026Yeshua,deMoura2021,Mathlib2020}. A graph is a relation on a finite type. The structure \lean{Mids.EdgeColored} states that the relation is symmetric and loopless and that the coloring is symmetric and proper; its existence for bipartite graphs is König's theorem and is a hypothesis. The modules \lean{Basic}, \lean{Occurrence}, \lean{Decoder}, \lean{Main} and \lean{PNP} contain no \texttt{sorry}.
