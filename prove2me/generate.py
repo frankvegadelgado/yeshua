@@ -6,10 +6,10 @@ P2M_MODULE_DOCS is a comma-separated list of the modules whose /-! -/ documentat
 (default: all modules)."""
 import json, sys, re, os, collections
 repo, ext, out = sys.argv[1:4]
-GOAL = os.environ.get('P2M_GOAL', 'Mwds.main')   # fully qualified goal theorem
+GOAL = os.environ.get('P2M_GOAL', 'Mids.pnp')   # fully qualified goal theorem
 GOAL_SHORT = GOAL.rsplit('.', 1)[1]
 GOAL_MODULE = GOAL.rsplit('.', 1)[0]
-DEF_NAME = os.environ.get('P2M_DEF', 'Mwds_Defs')   # definition bundle name
+DEF_NAME = os.environ.get('P2M_DEF', 'Mids_Defs')   # definition bundle name
 KEEP_DOCS = os.environ.get('P2M_MODULE_DOCS')   # modules whose /-! -/ documentation is kept
 KEEP_DOCS = None if KEEP_DOCS is None else {s.strip() for s in KEEP_DOCS.split(',') if s.strip()}
 THM_NAME = GOAL
@@ -93,7 +93,7 @@ def subtract(m, selected):
 # module order: import topological (by the source `public import` lines)
 def imports(m):
     t = data[m].decode('utf-8') if m in data else open(mod_file(m), encoding='utf-8').read()
-    return [l.split()[-1] for l in t.split('\n') if l.startswith('public import Mwds')]
+    return [l.split()[-1] for l in t.split('\n') if l.startswith('public import Mids')]
 order, seen = [], set()
 def visit(m):
     if m in seen: return

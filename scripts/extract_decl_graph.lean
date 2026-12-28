@@ -19,13 +19,13 @@ in one pass). It answers every *declaration-level* question. For positions
 scripts/extract_sketch_info.lean.
 -/
 -- EDIT: import every root module of the project (transitively covers the rest)
-import Mwds
+import Mids
 open Lean
 
 run_meta do
   let env ← getEnv
   -- EDIT: the project's top-level namespace/module prefix
-  let projPrefix := `Mwds
+  let projPrefix := `Mids
   let isProj : Name → Bool := fun m => projPrefix.isPrefixOf m
   let modNames := env.header.moduleNames
   let getMod : Name → Option Name := fun n =>

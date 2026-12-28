@@ -1,5 +1,4 @@
-# Repository yeshua: https://github.com/frankvegadelgado/yeshua
-name: Theorem Mwds.main (Prove2Me)
+name: Theorem ugc_p_eq_np (Prove2Me)
 
 on:
   workflow_dispatch:
@@ -19,15 +18,16 @@ on:
       - 'prove2me/platform_main/Theorems/**'
       - 'prove2me/platform_main/Solutions/**'
       - 'prove2me/platform_main/upload_goal.json'
+      - 'doc/**'
 
 permissions:
   contents: write
 
 env:
-  P2M_GOAL: Mwds.main
-  P2M_DEF: Mwds_Defs
-  P2M_MODULE_DOCS: Mwds.Main
-  SLUG: Mwds_main
+  P2M_GOAL: Mids.pnp
+  P2M_DEF: Mids_Defs
+  P2M_MODULE_DOCS: Mids.PNP
+  SLUG: Mids_pnp
   OUT: prove2me/platform_main
 
 jobs:
@@ -62,9 +62,9 @@ jobs:
           mv decl_graph.jsonl extract/
       - name: Extract sketch facts
         run: |
-          for f in Mwds/*.lean; do
+          for f in Mids/*.lean; do
             b=$(basename "$f" .lean)
-            lake env lean --run scripts/extract_sketch_info.lean "$f" Mwds > "extract/sketch_info.$b.jsonl" 2> "extract/sketch_info.$b.err"
+            lake env lean --run scripts/extract_sketch_info.lean "$f" Mids > "extract/sketch_info.$b.jsonl" 2> "extract/sketch_info.$b.err"
           done
       - name: Generate the platform tree
         run: python3 prove2me/generate.py . extract "$OUT" 2>&1 | tee generate.log
@@ -92,7 +92,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$OUT/Definitions" "$OUT/Theorems" "$OUT/Solutions" "$OUT/upload_goal.json"
           if ! git diff --cached --quiet; then
-            git commit -m "Generate the Prove2Me platform tree for Mwds.main [skip ci]"
+            git commit -m "Generate the Prove2Me platform tree for ugc_p_eq_np [skip ci]"
             git push
           fi
       - uses: actions/upload-artifact@v4
@@ -126,7 +126,7 @@ jobs:
         with:
           name: thm-main-platform
           path: prove2me/platform_main
-      - name: Upload Mwds.main to Prove2.me (new definition bundle, theorem stub, solution)
+      - name: Upload ugc_p_eq_np to Prove2.me (new definition bundle, theorem stub, solution)
         env:
           P2M_API_KEY: ${{ secrets.P2M_API_KEY }}
         run: |

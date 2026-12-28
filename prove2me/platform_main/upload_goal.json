@@ -1,7 +1,7 @@
 {
- "definition_name": "Mwds_Defs",
- "theorem_name": "Mwds.main",
- "slug": "Mwds_main",
- "preamble": "import Mathlib\nimport Definitions.Def_Mwds_Defs\nopen scoped Classical\nopen Mwds",
- "formal_statement": "theorem Mwds.main {V : Type*} [Fintype V] {d : ℕ} {A : V → V → Prop} {col : V → V → Fin d}\n    (hd : 0 < d) (h : EdgeColored A col) :\n    ((∀ x y, bexp A col x y → bexp A col y x) ∧ (∀ x, ¬ bexp A col x x) ∧\n      (∀ x y, bexp A col x y → x.side ≠ y.side)) ∧\n    ((∀ D, IsDom (bexp A col) D → 2 * (Fintype.card V * d) ≤ D.card) ∧\n      ∃ D, IsDom (bexp A col) D ∧ D.card = 2 * (Fintype.card V * d)) ∧\n    (∀ D, IsDom (bexp A col) D → ∀ u, ∃ y ∈ D, y.own = u) ∧\n    (∀ Δ : ℕ, (∀ y, (Finset.univ.filter (A y)).card ≤ Δ) →\n      ∀ D, IsDom (bexp A col) D → ∀ S, IsDom A S →\n        (D.image Vtx.own).card ≤ (Δ + 1) * S.card) ∧\n    (∀ A0 : Finset V, IsDom A A0 → ∀ b : ℕ, 1 ≤ b → (∀ S, IsDom A S → b ≤ S.card) →\n      ∃ w : Vtx V d → ℝ, (∀ x, w x = 0 ∨ w x = 1) ∧\n        (∃ Z, IsDom (bexp A col) Z ∧ wt w Z = b) ∧\n        (∀ D, IsDom (bexp A col) D → (b : ℝ) ≤ wt w D) ∧\n        ∃ (L : Lift A (bexp A col) w 1) (P : Decoder A (bexp A col) w ((A0.card : ℝ) / b)),\n          (∀ S, IsDom A S → wt w (L.toFun S) = S.card ∧ P.toFun (L.toFun S) = S) ∧\n          ∀ ρ : ℝ, 0 ≤ ρ → ∀ D, IsDom (bexp A col) D →\n            (∀ D', IsDom (bexp A col) D' → wt w D ≤ ρ * wt w D') →\n            IsDom A (P.toFun D) ∧\n              ∀ S, IsDom A S → ((P.toFun D).card : ℝ) ≤ (A0.card : ℝ) / b * ρ * S.card) := by sorry\n"
+ "definition_name": "Mids_Defs",
+ "theorem_name": "Mids.pnp",
+ "slug": "Mids_pnp",
+ "preamble": "import Mathlib\nimport Definitions.Def_Mids_Defs\nopen Mids",
+ "formal_statement": "theorem Mids.pnp :\n    ∀ (PEqNP : Prop) (IDSApprox : ℕ → ℝ → Prop) (δ : ℝ) (Δ₀ : ℕ), 2 / 5 < δ → δ < 1 → 3 ≤ Δ₀ →\n      IDSHardness PEqNP IDSApprox δ Δ₀ → ReductionRatio IDSApprox δ Δ₀ → PEqNP := by sorry\n"
 }

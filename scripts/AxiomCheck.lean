@@ -1,4 +1,4 @@
-import Mwds
+import Mids
 
 open Lean Elab Command
 
@@ -14,7 +14,7 @@ run_cmd do
     unless ci matches .thmInfo _ do continue
     let some idx := env.getModuleIdxFor? n | continue
     let modName := env.header.moduleNames[idx.toNat]!
-    unless (`Mwds).isPrefixOf modName do continue
+    unless (`Mids).isPrefixOf modName do continue
     checked := checked + 1
     let axs ← liftCoreM <| collectAxioms n
     let extra := axs.filter (fun a => !allowed.contains a)
@@ -25,5 +25,5 @@ run_cmd do
   unless bad.isEmpty do
     throwError "axiom check failed"
 
-#print axioms Mwds.main
+#print axioms Mids.pnp
 
