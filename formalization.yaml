@@ -1,7 +1,7 @@
 version: v0.8
 project:
-  name: "Domination in a Bipartite Expansion of Maximum Degree Four and P = NP"
-  description: "Lean 4 and manuscript for the expansion of a bipartite graph with a proper edge colouring: one block of eight vertices for every vertex and colour, maximum degree four. Lean proves its structure, that the domination number is 2nd, that the projection of a dominating set is the vertex set, the transfer of an approximation from the expansion to the graph, binary weights with an explicit lift and decoder, and a remark on the known hardness of domination in bipartite graphs of bounded degree and on the equivalence of a degree-independent transfer with P = NP."
+  name: "Sublogarithmic Approximation of Bipartite Domination under Neighborhood Interval Bounds and P = NP"
+  description: "Lean 4 and manuscript for the expansion of a bipartite graph with a proper edge colouring: one block of eight vertices for every vertex and colour, maximum degree four. Lean proves its structure, that the domination number is 2nd, that the projection of a dominating set is the vertex set, the transfer of an approximation from the expansion to the graph, binary weights with an explicit lift and decoder from a given dominating set, and a remark on the known hardness of domination in bipartite graphs of bounded degree. The paper adds integer weights computed from the input graph, a decoder with a factor that is sublogarithmic when neighborhoods occupy few intervals, and the equivalence of a transfer with loss independent of the degree, or with loss o(ln d), with P = NP."
   authors:
     - name: "Frank Vega"
       orcid: "0000-0001-8210-4126"
@@ -18,7 +18,7 @@ classification:
 paper: paper.tex
 lean_toolchain_file: lean-toolchain
 sources:
-  - title: "Domination in a Bipartite Expansion of Maximum Degree Four and P = NP"
+  - title: "Sublogarithmic Approximation of Bipartite Domination under Neighborhood Interval Bounds and P = NP"
     type: manuscript
     relationship: formalizes
     authors: ["Frank Vega"]
@@ -30,7 +30,7 @@ automation:
       notes: "Claude (Anthropic) assisted with the Lean modules, the manuscript and the repository files. The author reviewed the AI-assisted content."
 review:
   status: "self-assessed"
-  notes: "Mwds.main is proved in Lean with the binary weights, the lift and the decoder constructed. The algorithmic theorems of the paper, the equivalence with P = NP and the cited hardness results are not formalized."
+  notes: "Mwds.main is proved in Lean with the binary weights, the lift and the decoder constructed. Theorem thm:input of the paper (weights from the input graph by linear programming, factor H_{d+1} - 1/6), the theorems on flows, grouping by colours (Theorems thm:flow, thm:colors, thm:tail, and lem:round, the second part of lem:merger, prop:localcolors with H_j - 1/6, and the weights and maps of thm:colors), the loss of the binary benchmark, the algorithmic theorems, the equivalence with P = NP and the cited hardness results are not formalized."
 repository:
   name: yeshua
   url: "https://github.com/frankvegadelgado/yeshua"
@@ -50,6 +50,66 @@ modules:
     path: Mwds/Binary.lean
     status: formalized
     notes: "bw, zset, liftset, tset, pdec, zset_dom, zset_wt, dom_weight, liftset_wt, tset_lift and binary: binary weights, a lift with w(L(S)) = |S| and a decoder with P(L(S)) = S."
+  - name: Mwds.Bonferroni
+    path: Mwds/Bonferroni.lean
+    status: formalized
+    notes: "cover, alt_choose_le, alt_choose_ge, sum_cover_eq, bonferroni_count, bonferroni_count_even, exists_uncovered, exists_uncovered_le and exists_uncovered_le_real: if the alternating sum of the bounds is positive, every set of at most K points misses a demand."
+  - name: Mwds.Hitting
+    path: Mwds/Hitting.lean
+    status: formalized
+    notes: "dom_hits, dom_card_lower and dom_lower: a dominating set of a symmetric graph gives a set of points meeting all neighborhoods."
+  - name: Mwds.Greedy
+    path: Mwds/Greedy.lean
+    status: formalized
+    notes: "exists_popular, greedy_cover, greedy_hits, pow_le_exp and greedy_q."
+  - name: Mwds.Concentration
+    path: Mwds/Concentration.lean
+    status: formalized
+    notes: "cheb_pi and exists_concentrated: Chebyshev and the union bound for independent uniform draws."
+  - name: Mwds.Ideal
+    path: Mwds/Ideal.lean
+    status: formalized
+    notes: "card_supersets, card_disjoint, ideal_lower and ideal_upper for the complete system of r-subsets."
+  - name: Mwds.IdealBounds
+    path: Mwds/IdealBounds.lean
+    status: formalized
+    notes: "miss_ratio, miss_ge_exp, frac_le, tail_bound and tail_le_exp."
+  - name: Mwds.Random
+    path: Mwds/Random.lean
+    status: formalized
+    notes: "ideal_certificate, random_system and random_system_asymp: existence of N demands with the certificate and a greedy cover. random_core, random_system_prob and random_system_asymp_prob: the failure probability is at most 1/(4 N^(1/12))."
+  - name: Mwds.Hub
+    path: Mwds/Hub.lean
+    status: formalized
+    notes: "hub_lower, hub_upper, hub_bonf, random_hub, random_hub_prob and random_lam_prob (failure probability at most 1/(4 N^(1/12))): the graph with points, demands, a hub and a leaf has dominating number at least K + 2 when no K points meet all demands, and at most the size of a meeting set plus 1; random_hub gives at least q s / 8 + 2 and at most q^2 + 1 for the random demands."
+  - name: Mwds.Average
+    path: Mwds/Average.lean
+    status: formalized
+    notes: "phi_gap, greedy_fractional, greedy_fractional_univ, average_bound (prop:average) and psi_asym (colorasym)."
+  - name: Mwds.Lambda
+    path: Mwds/Lambda.lean
+    status: formalized
+    notes: "bonfOK, lamBonf, lamBonf_ge, price_ge_lam and GoodSys: the test and bound of lem:bonf with the true minima and maxima."
+  - name: Mwds.Count
+    path: Mwds/Count.lean
+    status: formalized
+    notes: "count_lower, count_pack (lem:count by degree class), bonf_miss, bonf_lower (lem:bonf), sC and sides_lower (s_C): lower bounds on a dominating set."
+  - name: Mwds.Mass
+    path: Mwds/Mass.lean
+    status: formalized
+    notes: "mass_numeric, block_mass, charge_total and mass_partition: the first part of lem:mass."
+  - name: Mwds.Merger
+    path: Mwds/Merger.lean
+    status: formalized
+    notes: "matching_le_cover, merge_card, bit_separation, no_admissible_pair and Ifam_union: pieces of lem:merger. The choice of the matching and the cover is not formalized."
+  - name: Mwds.LocalColors
+    path: Mwds/LocalColors.lean
+    status: formalized
+    notes: "local_color_bound and local_color_max: the double counting of prop:localcolors given the prices of lem:round."
+  - name: Mwds.Ratio
+    path: Mwds/Ratio.lean
+    status: formalized
+    notes: "ratio_key, ratio_bound and ratio_colors: for q >= 500, q^2 + 1 <= 512 ln q (K + 2), and the arithmetic of the last step for the weights of thm:colors."
   - name: Mwds.Main
     path: Mwds/Main.lean
     status: formalized

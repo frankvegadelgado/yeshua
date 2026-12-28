@@ -1,9 +1,8 @@
-% Compile with pdfLaTeX, BibTeX, pdfLaTeX, pdfLaTeX.
 % All diagrams are native TikZ. No external graphics are required.
 \documentclass[12pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage[margin=25mm,top=25mm,bottom=25mm,headheight=14pt,headsep=7mm,footskip=12mm]{geometry}
+\usepackage[margin=25mm,top=25mm,bottom=25mm,headheight=16pt,headsep=7mm,footskip=12mm]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{mathpazo,microtype}
 \usepackage{booktabs,array,tikz,caption,fancyhdr,titlesec}
@@ -13,7 +12,7 @@
 \definecolor{accent}{HTML}{006962}
 \definecolor{dimink}{HTML}{435968}
 \hypersetup{colorlinks=true,citecolor=accent,linkcolor=ink,urlcolor=accent,
- pdftitle={Domination in a bipartite expansion of maximum degree four and P = NP}, pdfauthor={Frank Vega},pdfsubject={Domination, pseudoforests and approximation algorithms}}
+ pdftitle={Sublogarithmic Approximation of Bipartite Domination under Neighborhood Interval Bounds and P = NP}, pdfauthor={Frank Vega},pdfsubject={Grouping demands by color, fractional domination and transfer to a degree-four expansion}}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{\mbox{\textsc{doi}\,\nolinkurl{#1}}}}
 \urlstyle{rm}
 \setlength{\bibsep}{4.2pt plus 1pt minus 1pt}
@@ -23,7 +22,7 @@
 \titlespacing*{\section}{0pt}{2ex plus .5ex minus .2ex}{.8ex}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{dimink}\textsc{Domination in a bipartite expansion}}
+\fancyhead[L]{\small\color{dimink}\textsc{Bipartite domination and P = NP}}
 \fancyhead[R]{\small\color{dimink}F.~Vega}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{.3pt}
@@ -36,6 +35,7 @@
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 \newcommand{\lead}[1]{\par\smallskip\noindent\textbf{\color{ink}#1.}\enspace}
@@ -49,7 +49,7 @@
 \begin{document}
 \thispagestyle{plain}
 \begin{center}
-{\fontsize{20}{24}\selectfont\bfseries\color{ink} Domination in a Bipartite Expansion\\[2pt] of Maximum Degree Four and P = NP\par}
+{\fontsize{20}{24}\selectfont\bfseries\color{ink} Sublogarithmic Approximation of\\[2pt] Bipartite Domination under\\[2pt] Neighborhood Interval Bounds\\[2pt] and P = NP\par}
 \vspace{8pt}
 {\large Frank Vega\par}
 \vspace{4pt}
@@ -58,14 +58,51 @@
 \smallskip
 \begin{quote}
 \small\noindent\textbf{\color{ink}Abstract.}
-A proper edge coloring of a bipartite graph \(G\) of maximum degree \(d\ge1\) defines an expansion \(B\) on \(8nd\) vertices of maximum degree four. We give a deterministic \(4(d-1)/(3d-2)\)-approximation for weighted domination on \(B\) for \(d\ge2\), and a \(12035/6006\)-approximation on graphs of maximum degree at most four. Every dominating set of \(B\) projects onto \(V(G)\). We construct binary weights and a lift with \(w(L(S))=|S|\) and \(P(L(S))=S\). The unconditional loss is logarithmic in \(d+1\). A polynomial-time transfer with loss bounded independently of \(d\) exists if and only if P = NP. The Lean~4 formalization covers the structure of \(B\), \(\gamma(B)=2nd\), the projection, the transfer inequality, and the binary weights with the lift and the decoder.
+We transfer minimum domination in a bipartite graph of maximum degree \(d\) to a bipartite expansion of maximum degree four, with integer weights computed from the input graph alone. Every dominating set lifts at its exact cost and every dominating set of the expansion decodes to one of the input. The decoded set has approximation factor at most \(\min\{H_{d+1}-1/6,\,R,\,\ln R+\ln(2+\ln R)+3\}\), where \(R\) is the mean number of intervals occupied by a closed neighborhood, weighted by an optimal fractional dominating set. The loss is \(o(\ln d)\) whenever \(R=d^{o(1)}\). A polynomial-time transfer with loss independent of \(d\), or even \(o(\ln d)\), exists for all bipartite graphs if and only if P = NP, by the known logarithmic hardness of domination in bipartite graphs of bounded degree.
 \end{quote}
-\noindent{\small\textbf{Keywords.} Weighted domination, bipartite graphs, pseudoforests, LP rounding, Lean~4.}
+\noindent{\small\textbf{2020 Mathematics Subject Classification.} Primary 05C69, 68W25. Secondary 05C15, 05C70, 05C85.}\par \noindent{\small\textbf{Keywords.} Dominating set, bipartite graph, fractional cover, vertex coloring, matching, approximation algorithms.}
 
-\section{Two approximation questions}\label{sec:intro}
-Let \(J\) be a nonempty finite simple graph with nonnegative rational vertex weights \(w\). A set \(D\) dominates \(J\) if \(D\cap N_J[v]\ne\varnothing\) for every vertex \(v\), where \(N_J[v]\) is the closed neighborhood of \(v\). The minimum weight dominating set problem (MWDS) minimizes \(w(D)=\sum_{v\in D}w(v)\). Write \(\gamma_w(J)\) for its optimum and \(\gamma(J)\) for the minimum cardinality (MDS).
+\section{Approximating domination on the input graph}\label{sec:intro}
+Let \(J\) be a nonempty finite simple graph with nonnegative rational vertex weights \(w\). A set \(D\) dominates \(J\) if \(D\cap N_J[v]\ne\varnothing\) for every vertex \(v\), where \(N_J[v]\) denotes its closed neighborhood. Write \(\gamma_w(J)\) for the minimum weight \(w(D)=\sum_{v\in D}w(v)\) of such a set and \(\gamma(J)\) for the minimum cardinality. Put \(H_k=\sum_{i=1}^k 1/i\).
 
-Each vertex of the input graph \(G\) gives a sequence of blocks, and each edge gives four edges between blocks. We ask how accurately one can dominate this expansion and which guarantees apply directly to \(G\). The two problems have different objective functions.
+Our objective is to approximate \(\gamma(G)\) for an unweighted bipartite input \(G\), with no regularity assumption. Section~\ref{sec:blocks} constructs \(B=\B\) from a proper edge coloring \(\chi\). Simply projecting a dominating set of \(B\) returns all of \(V(G)\). To extract a useful choice, we assign a cost to the different ways of dominating one distinguished vertex in each component.
+
+\lead{Main result} The \(d\) edge colors determine the expansion. For the approximation we also group vertices on each side and color the groups. Distinct groups that a single candidate can serve in full have distinct colors. Proposition~\ref{prop:localcolors} gives a factor at most \(2H_q\) for the threshold \(1/2\), where \(q\) is the maximum number of these colors seen by any candidate. A separate estimate uses a fractional average.
+
+For a component \(C\), let \(x\) be a minimum fractional dominating set. Order the vertices on the two sides separately. Let \(\ell_a\) count the intervals occupied by \(N_G[a]\) in these two lists. Section~\ref{sec:intervals} computes the orders and the quantity
+\[
+             R=\max_C \frac{\sum_{a\in C}x_a\ell_a} {\sum_{a\in C}x_a}.
+\]
+Theorem~\ref{thm:colors} gives a cost-preserving lift and a decoder with \(P^\circ(L^\circ(S))=S\). For a computable minimum weight dominating set \(D^\star\) of the expansion,
+\[
+ |P^\circ(D^\star)|\le \min\{\eta,H_{d+1}-1/6,2\kappa+1,\Psi_d(R)\}\,\gamma(G).
+\]
+Here \(\Psi_d(R)\le\min\{R,2(1+\ln R)\}\) by \eqref{eq:psi}, \(\kappa\) is the degeneracy, and \(\eta\) compares a shortest path with a flow lower bound in Section~\ref{sec:flow}. The factor is sublogarithmic in \(d\) whenever some orders make each open neighborhood a union of \(d^{o(1)}\) intervals on its opposite side, by Proposition~\ref{prop:fewintervals}. Theorem~\ref{thm:tail} allows exceptional columns. It suffices that for every fixed \(\eps>0\) the share of fractional mass on candidates with more than \(d^\eps\) intervals tends to zero. This is a sufficient condition for sublogarithmic loss. Section~\ref{sec:uniform} addresses a uniform bound for all bipartite inputs.
+
+\lead{Construction} Sections~\ref{sec:blocks} and~\ref{sec:transfer} introduce the graph and the transfer inequalities. We first prove a binary benchmark and the fractional covering estimate used by all the decoders. Theorem~\ref{thm:flow} encodes shared costs at an exchange edge. Propositions~\ref{prop:orders} and~\ref{prop:frontier} improve its bounds by varying the order or exploiting a small vertex cover. Section~\ref{sec:colors} gives the grouping algorithm, including a version independent of the flow programs. The weights are fixed before any integral solution is supplied.
+
+\begin{theorem}[Binary transfer on the original graph]\label{thm:input}
+Let \(G\) be bipartite with maximum degree \(d\ge1\) and \(t\) connected components. From \(G\) alone one can construct \(B\), weights \(w:V(B)\to\{0,1\}\), a lift \(L\) and a decoder \(P\) in deterministic polynomial time. Write \(\beta_d=H_{d+1}-1/6\). For all dominating sets \(S\) of \(G\) and \(D\) of \(B\), respectively, \(L(S)\) dominates \(B\), \(P(D)\) dominates \(G\), and
+\begin{equation}\label{eq:goal}
+ \begin{aligned}
+ w(L(S))&=|S|,\qquad P(L(S))=S,\\
+ |P(D)|&\le t+\beta_d\bigl(w(D)-t\bigr).
+ \end{aligned}
+\end{equation}
+For these weights an optimum \(D^\star\) of \(B\) is computable in polynomial time. In particular,
+\begin{equation}\label{eq:inputbound}
+ |P(D^\star)|\le t+\beta_d\bigl(\gamma(G)-t\bigr)
+              \le\beta_d\,\gamma(G).
+\end{equation}
+\end{theorem}
+
+\lead{Comparison with the binary encoding} For the binary weights of Theorem~\ref{thm:input} the order of the bound is sharp. Proposition~\ref{prop:four} gives connected examples with weighted optimum four and unbounded input optimum. Theorem~\ref{thm:sharp} determines the leading coefficient of the loss. Proposition~\ref{prop:sparse} gives a second completion rule that improves the bound on sparse inputs. Theorem~\ref{thm:equivalence} concerns arbitrary weights.
+
+\lead{Algorithm for the binary weights} Compute the prices in Section~\ref{sec:pricing}, take a cheapest choice in each component as in Proposition~\ref{prop:pricedlift}, and decode it by Section~\ref{sec:decoder}. The lift certifies the comparison with every feasible input solution. Proposition~\ref{prop:pendant} gives a class of unbounded maximum degree on which the loss is one.
+
+\lead{Relation to Set Cover} The closed neighborhoods give a set cover instance of maximum set size \(d+1\). Greedy selection by minimum cost per newly covered vertex has guarantee \(H_{d+1}\le1+\ln(d+1)\)~\cite{Chvatal1979}. Goldschmidt, Hochbaum and Yu~\cite{Goldschmidt1993} use matching to improve the unit-cost guarantee by \(1/6\). We give the fractional comparison required by our decoder in Lemma~\ref{lem:round}. For \(d\ge2\), the semi-local optimization of Duh and F{\"u}rer~\cite{DuhFurer1997} gives \(H_{d+1}-1/2\) against the integral optimum. Our purpose is to prove the two inequalities for the transfer, including a bound for every feasible \(D\). Hassin and Levin~\cite{HassinLevin2005} and Gupta, Lee and Li~\cite{GuptaLeeLi2023} study improvements for weighted Set Cover.
+
+\lead{Arbitrary weights on the expansion} The special weights of Theorem~\ref{thm:input} make the optimum separable across components. For general weights on the very same graph, we obtain a different guarantee.
 
 \begin{theorem}[Domination of the expansion]\label{thm:main}
 Let \(G\) be bipartite on \(n\) vertices, with \(d=\Delta(G)\ge1\). For any proper \(d\)-edge coloring \(\chi\) and nonnegative rational weights \(w\) on the expansion \(\B\) of Section~\ref{sec:blocks}, we have
@@ -79,11 +116,8 @@ Let \(G\) be bipartite on \(n\) vertices, with \(d=\Delta(G)\ge1\). For any prop
 where \(D\) is a dominating set computable deterministically in polynomial time. The algorithm uses \(O(nd^2\log(d+1))\) arithmetic operations.
 \end{theorem}
 
-\noindent In particular, \(\rho_2=1\), \(\rho_3=8/7\) and \(\rho_4=6/5\). Here \(d\) is the degree bound of \(G\). The maximum degree of \(\B\) is always four. Theorem~\ref{thm:clock} applies directly to bounded-degree inputs. Table~\ref{tab:summary} compares the guarantees.
+\noindent In particular, \(\rho_2=1\), \(\rho_3=8/7\) and \(\rho_4=6/5\). Here \(d\) is the degree bound of \(G\). The maximum degree of \(\B\) is always four. Table~\ref{tab:summary} compares the guarantees.
 
-\lead{Comparison with Set Cover} With \(U\) the undominated vertices, greedily minimize \(w(v)/|N[v]\cap U|\) over positive denominators. If the maximum degree is \(k\), Chv{\'a}tal's bound~\cite{Chvatal1979} is \(H_{k+1}=\sum_{i=1}^{k+1}1/i\le1+\ln(k+1)\). Hassin and Levin~\cite{HassinLevin2005} and Gupta, Lee and Li~\cite{GuptaLeeLi2023} improve the weighted Set Cover bound. For unit costs, Duh and F{\"u}rer~\cite{DuhFurer1997} give \(H_{k+1}-1/2\) for \(k\ge2\).
-
-\newpage
 \section{The colored expansion}\label{sec:blocks}
 Let \(G=(X\cup Y,E)\), \(n=|V(G)|\), \(m=|E|\), and \(d=\Delta(G)\). For \(d\ge1\), K\"onig's line-coloring theorem~\cite{Konig1916} gives a proper coloring \(\chi:E\to\{1,\dots,d\}\). Such a coloring can be computed in time \mbox{\(O(n+m\log(d+1))\)}~\cite{ColeOstSchirra2001}. We retain isolated vertices. If \(d=0\), the input has the unique dominating set \(V(G)\), and we handle it directly.
 
@@ -140,8 +174,7 @@ The graph \(B\) is simple and bipartite, with \(8nd\) vertices and \(16nd-n\) ed
 Every edge joins an \(L\)-vertex to an \(R\)-vertex. Proper coloring allows at most one exchange partner per block. Each exchange preserves degrees and creates distinct edges. Index zero is reserved for consecutive colors, indices one and two for exchanges, and index three stays internal. Each vertex therefore has at most one neighbor outside its block. The two ends are the only unfilled incidences per owner, so the degree sum is \(32nd-2n\).
 \end{proof}
 
-\newpage
-\section{Local choices and the cost of an omitted adjacency}\label{sec:dp}
+\subsection{The quotient and the unit-weight optimum}
 The \emph{quotient graph} \(Q\) has a vertex for each \(A_{u,j}\) and an edge for each adjacent pair of blocks. It consists of \(n\) disjoint paths on \(d\) vertices and a matching of \(m\) additional edges. A single edge of \(Q\) represents either one or four edges of \(B\). We call the two blocks associated with an input edge a \emph{pair}. Each remaining block is unpaired.
 
 \begin{lemma}[Unit weights]\label{lem:unit}
@@ -151,189 +184,8 @@ Every dominating set of \(B\) contains at least two vertices per unpaired block 
 Neither \(L_3\) nor \(R_3\) has an outside neighbor, so every block is represented. A single selected vertex in a block must be \(L_3\) or \(R_3\) to dominate both of them. Suppose it is \(L_3\). Then \(L_1,L_2\) need outside dominators. This is impossible in an unpaired block. In a pair it forces both \(R_1,R_2\) of the partner. These two vertices do not dominate the partner's \(R_3\), which forces a third choice there. The case of \(R_3\) is symmetric. Summing gives the lower bound. Taking \(L_3,R_3\) in every block attains it.
 \end{proof}
 
-\lead{A modified objective} Let \(F\subseteq E(Q)\) be a set of retained adjacencies. In each block \(A\) choose a state \(S_A\subseteq A\), and write \(U_A(S_A)=A\setminus N_{B[A]}[S_A]\) for the vertices still undominated inside \(A\). For a vertex \(x\) with an outside neighbor, let \(p(x)\) be that unique neighbor and \(e(x)\) the associated edge of \(Q\). Discard a state if some \(x\in U_A(S_A)\) has no outside neighbor. For the remaining states define
-\begin{equation}\label{eq:local}
- c_A^F(S_A)=w(S_A)+
- \sum_{\substack{x\in U_A(S_A)\\ e(x)\notin F}}w(p(x)).
-\end{equation}
-Thus a missing adjacency is handled by paying for the unique outside dominator of each vertex that needs one. Across \(AA'\in F\), two states are compatible if every \(x\in U_A(S_A)\) with \(p(x)\in A'\) has \(p(x)\in S_{A'}\), and the reverse condition holds as well. Let \(C_F\) be the minimum of \(\sum_A c_A^F(S_A)\) over compatible states.
-
-\begin{lemma}[Cost comparison]\label{lem:cost}
-A minimizing assignment yields a dominating set \(D_F\) of \(B\). For every dominating set \(D^*\) of \(B\),
-\begin{equation}\label{eq:cost}
- w(D_F)\le C_F\le w(D^*)+
- \sum_{\substack{z\in D^*\\p(z)\text{ exists},\ e(z)\notin F}}w(z).
-\end{equation}
-\end{lemma}
-\begin{proof}
-Take the union of the states and add every \(p(x)\) charged in \eqref{eq:local}. Each outstanding demand is met by compatibility or by the added vertex. Removing repetitions can only lower the cost. For the other inequality, set \(S_A=D^*\cap A\). Every outstanding demand has its unique outside neighbor in \(D^*\). The map \(x\mapsto p(x)\) is injective on its domain by Proposition~\ref{prop:structure}. Thus each selected vertex incurs at most one extra charge, even when an omitted adjacency represents four edges.
-\end{proof}
-
-\lead{The role of the matching} For example, suppose \(S_A=\{L_3\}\) in a paired block. If the exchange adjacency is omitted, \(L_1,L_2\) contribute the weights of \(R_1,R_2\) in the partner block. The demand at \(L_0\) is handled independently by the previous block. If \(A\) is first in its path, the state is infeasible.
-
-\newpage
-\section{Averaging exact solutions on pseudoforests}\label{sec:avg}
-A pseudoforest is a graph in which each connected component has at most one cycle. We first show how to compute \(C_F\) when \((V(Q),F)\) is a pseudoforest. There are at most \(s=2^8\) states per block. In a rooted tree let \(T_A(S)\) be the least cost of the subtree at \(A\) conditional on state \(S\). With infeasible minima set to \(+\infty\), the recurrence is
-\begin{equation}\label{eq:dp}
-  T_A(S)=c_A^F(S)+
-   \sum_{A'\text{ child of }A}
-   \min_{S'\text{ compatible with }S} T_{A'}(S').
-\end{equation}
-Once \(S\) is fixed, the child subtrees are independent. Induction from the leaves proves the recurrence. For a unicyclic component, fix one cycle vertex and enumerate its state. Delete this vertex, restrict each neighbor to compatible states, and solve the remaining trees, adding the fixed cost once. Take the least result and recover states by backtracking. This takes \(O(s^3|V(Q)|)\) operations per pseudoforest, including the computation of the local costs.
-
-\begin{lemma}[Uniform retention]\label{lem:retention}
-Let \(a\ge b\ge1\) be integers. There are \(a\) spanning pseudoforests of \(Q\), allowing repetitions, such that each edge occurs exactly \(b\) times if and only if
-\begin{equation}\label{eq:density}
-                 b|E(Q[W])|\le a|W|\qquad(W\subseteq V(Q)).
-\end{equation}
-A family can be found in time polynomial in \(a,b,|V(Q)|\).
-\end{lemma}
-\begin{proof}
-Necessity follows by counting edges inside \(W\). For sufficiency, give each edge \(b\) copies and each vertex \(a\) slots. Match every edge copy to a slot of one of its endpoints. For any collection of copies, let \(W\) be their endpoints. They have exactly \(a|W|\) neighboring slots and number at most \(b|E(Q[W])|\). Thus Hall's condition holds.
-
-Form a bipartite multigraph with classes \(E(Q)\) and \(V(Q)\). For each matched copy of \(e\), add an incidence from \(e\) to the vertex assigned to it. Degrees are \(b\) on the first side and at most \(a\) on the second. Properly edge-color this multigraph with \(a\) colors~\cite{Konig1916,ColeOstSchirra2001}. Each color retains each original edge at most once, and assigns to each vertex at most one retained edge. Every retained edge is assigned to one of its endpoints. So every component of a color class has at most as many edges as vertices. This gives the desired pseudoforests.
-\end{proof}
-
-\lead{Averaging} For each color \(i\), solve \eqref{eq:dp} on its retained edges \(F_i\). Return the lightest reconstructed set. Applying \eqref{eq:cost} to an optimum \(D^*\), and writing \(P\) for the vertices with an outside neighbor, gives
-\begin{equation}\label{eq:average}
- \min_i w(D_{F_i})\le\frac1a\sum_{i=1}^a C_{F_i}
- \le \gamma_w(B)+\left(1-\frac ba\right) w(D^*\cap P)
- \le \left(2-\frac ba\right)\gamma_w(B).
-\end{equation}
-The bound also holds when \(\gamma_w(B)=0\). The family does not depend on \(D^*\) or on the weights.
-
-\lead{Exact cases} If every component of \(G\) contains at most one cycle, take \(F=E(Q)\). Replacing each vertex by a path adds equally many vertices and edges in its component, so \(Q\) is also a pseudoforest. The extra sum in \eqref{eq:cost} is then empty, and the dynamic program solves weighted domination on \(B\) exactly.
-
-\newpage
-\section{The degree bound and its refinement}\label{sec:bound}
-\begin{proof}[Proof of Theorem~\ref{thm:main}]
-The unit-weight claim is Lemma~\ref{lem:unit}. For \(d=1\), \(Q\) is a matching with possible isolated vertices. Retain every adjacency and apply \eqref{eq:cost}. For \(d\ge2\), a set \(W\) of block vertices meets at least \(\card{W}/d\) owner paths. A path meeting \(W\) in \(k>0\) vertices contributes at most \(k-1\) edges to \(Q[W]\). The matching contributes at most \(\card{W}/2\) more. It follows that
-\begin{equation}\label{eq:d}
- \card{E(Q[W])}\le
- \left(1-\frac1d+\frac12\right)\card{W}
- =\frac{3d-2}{2d}\card{W}.
-\end{equation}
-Take \(a=3d-2\), \(b=2d\) in Lemma~\ref{lem:retention}. Substitution into \eqref{eq:average} yields
-\[
-      2-\frac{2d}{3d-2}=\frac{4(d-1)}{3d-2} =\frac43-\frac{4}{3(3d-2)}<\frac43.
-\]
-
-For these parameters the assignment of copies can be made directly. Assign \(d\) copies of each matching edge to each endpoint. Assign \(2(d-j)\) copies of each path edge \(j,j+1\) to position \(j\) and \(2j\) to position \(j+1\). A position \(j\) receives at most
-\[
-   d+2(j-1)+2(d-j)=3d-2
-\]
-copies, including the two end positions. The resulting incidence multigraph has \(O(nd^2)\) edges. Coloring it and performing all \(3d-2\) dynamic programs takes \(O(nd^2\log(d+1))\) operations with \(s\) fixed. For fixed \(d\) this is linear in \(nd\). Clearing denominators of the weights uses at most the sum of their bit lengths for the common denominator. All costs are sums of polynomially many such scaled weights, giving polynomial bit complexity.
-\end{proof}
-
-\lead{A sharper bound on irregular inputs} Define
-\[
- \lambda(Q)=\max\left\{1,\ \max_{\varnothing\ne W\subseteq V(Q)} \frac{|E(Q[W])|}{|W|}\right\}.
-\]
-Write \(\lambda(Q)=a/b\) in lowest terms. Lemma~\ref{lem:retention} and \eqref{eq:average} give the factor \(2-1/\lambda(Q)\). If \(G\) is \(d\)-regular and \(d\ge2\), equality holds in \eqref{eq:d} for \(W=V(Q)\), so \(\lambda(Q)=(3d-2)/(2d)\).
-
-\lead{Example} In Figure~\ref{fig:blocks}(b), delete the leaves \(p_3,q_1\). Three internally disjoint paths of lengths \(4,4,6\) join \(a_2\) and \(b_2\). Their union has 13 vertices and 14 edges. Deleting any vertex from this union leaves at most one cycle. Adding leaves cannot increase a density greater than one. Thus \(\lambda(Q)=14/13\), and the resulting factor is \(15/14\), improving the degree-only value \(8/7\). Here the two vertices \(a,b\) of degree three use the colors \((1,2,3)\) and \((2,3,1)\), respectively, on their edges to \(p,q,r\) in that order.
-
-\newpage
-\section{A direct bound for graphs of bounded degree}\label{sec:general}
-This section works directly on a graph \(J\), with no assumption on its origin or bipartiteness. We use the exponential-clock rounding method for Set Cover~\cite{GowdaEtAl}. Our analysis keeps track of one specific dependence. If \(u\) is adjacent to \(v\), the clock of \(u\) competes with \(v\) in both \(N[u]\) and \(N[v]\).
-
-\begin{theorem}[Direct approximation]\label{thm:clock}
-For each fixed \(k\ge2\), graphs of maximum degree at most \(k\) admit a deterministic polynomial-time approximation for minimum weight dominating set with factor
-\begin{equation}\label{eq:alpha}
- \alpha_k=(k+1)\left(1-\prod_{j=1}^k\frac{jk}{1+jk}\right)
-          +\prod_{j=1}^k\frac{j(k-1)}{k+1+j(k-1)} .
-\end{equation}
-In particular, \(\alpha_3=25/14\) and \(\alpha_4=12035/6006\approx2.00383\).
-\end{theorem}
-
-\lead{The relaxation and the rounding rule} Write \(x(A)=\sum_{v\in A}x_v\), and use the analogous notation for \(y\). Solve the primal and dual linear programs
-\begin{equation}\label{eq:lp}
- \begin{aligned}
-  \min\ &\textstyle\sum_v w(v)x_v
-   & \text{subject to}\quad x(N[u])&\ge1\quad(\forall u), & x&\ge0,\\
-  \max\ &\textstyle\sum_u y_u
-   & \text{subject to}\quad y(N[v])&\le w(v)\quad(\forall v), & y&\ge0.
- \end{aligned}
-\end{equation}
-Let \(\LP(J)\) denote their common optimum. Thresholding \(x_v\ge1/(k+1)\) gives factor \(k+1\) since each primal constraint contains at most \(k+1\) terms. We use the same relaxation as follows. Cap \(x_v\) at one, which preserves feasibility and optimality. Take independent clock times \(Z_v\) with \(\Prb(Z_v>t)=e^{-x_vt}\) for \(t\ge0\), using \(+\infty\) for a zero rate. Put \(v\) in \(D\) if it rings first in at least one closed neighborhood. Every neighborhood contains a positive rate and therefore has a winner.
-
-\begin{lemma}[A bound for one vertex]\label{lem:marginal}
-If \(x_v=z\) and \(a=1-z\), its selection probability is at most
-\begin{equation}\label{eq:fk}
- f_k(z)=1-\prod_{j=1}^k\frac{ja}{z+ja}
-         +z\prod_{j=1}^k\frac{j(k-1)a}{k+j(k-1)a}.
-\end{equation}
-\end{lemma}
-\begin{proof}
-The endpoints \(z=0,1\) are immediate. Condition on \(Z_v=t\) for \(0<z<1\). In each of the neighborhoods containing \(v\), the competitors have total rate at least \(a\). Call \(N[v]\) the central neighborhood. Index the others by the neighbors \(u_i\) of \(v\).
-
-Splitting a common competitor into independent copies across neighborhoods can only increase the probability of winning somewhere. Indeed, fix all other clocks. If a win still depends on that competitor, one late clock suffices before splitting, and at least one of the corresponding copies ringing late suffices afterwards.
-
-Retain the clock of \(u_i\) jointly in the central neighborhood and \(N[u_i]\), and split off its other occurrences. Make all other competitors private to their neighborhoods. Choose \(0\le b_i\le x_{u_i}\) with \(\sum_i b_i=a\). Represent the clock of \(u_i\) as the minimum of independent clocks of rates \(b_i\) and \(x_{u_i}-b_i\). Keep the first in both neighborhoods and discard the second from the central one. In \(N[u_i]\), reduce the remaining private rate to \(a-b_i\), which is possible by feasibility. Reducing rates favors \(v\). Pad to \(k\) neighbors by adding extra winning opportunities with \(b_i=0\) and private rate \(a\).
-
-\newpage \noindent The \(k\) noncentral competitions now use disjoint clocks, so the probability of at least one such win is \(1-(1-e^{-at})^k\). A central win occurs when every shared clock is late. To win only there, each private minimum must be earlier than \(t\). Write \(q=e^{-at}\). The conditional probability of selection satisfies
-\begin{equation}\label{eq:joint}
- \begin{aligned}
- \Prb(v\in D\mid Z_v=t)
-   &\le 1-(1-q)^k+q\prod_{i=1}^k(1-e^{-(a-b_i)t})\\
-   &\le 1-(1-q)^k+q(1-e^{-(k-1)at/k})^k .
- \end{aligned}
-\end{equation}
-The second inequality uses the arithmetic--geometric mean inequality followed by concavity of \(r\mapsto1-e^{-rt}\). Integration against \(ze^{-zt}\,dt\) gives \eqref{eq:fk}, using
-\[
- \int_0^\infty s e^{-st}(1-e^{-rt})^k\,dt =\prod_{j=1}^k\frac{jr}{s+jr}\qquad(s,r>0),
-\]
-which follows by the substitution \(u=e^{-rt}\) and integration by parts.
-\end{proof}
-
-\begin{lemma}[Concavity]\label{lem:concavity}
-The function \(f_k\) is concave on \([0,1]\).
-\end{lemma}
-\begin{proof}
-Fix \(0<z<1\) and put \(a=1-z\). The right side of \eqref{eq:joint} is the exact conditional probability in the comparison model with \(b_i=a/k\). Divide all competitor rates by \(a\). There are \(k\) shared clocks of rate \(1/k\) and \(k\) private clocks of rate \(1-1/k\). Group zero contains all shared clocks. For \(1\le i\le k\), group \(i\) pairs shared clock \(i\) with private clock \(i\). Each group has total rate one. Write \(A_i\) for its set of clocks, and \(T_i\) for their minimum. Let \(M=\max_i T_i\). In the unscaled model the winning threshold for \(v\) is \(M/a\), so
-\[
-                  1-f_k(z)=\E[\exp(-zM/a)] .
-\]
-
-Assign a tie for the maximum to the first group in a fixed order. If clock \(r\in A_i\) with rate \(\lambda_r\) gives \(T_i=t\), the joint density for this minimum and its identity is \(\lambda_r e^{-t}\). For \(i\) to be the assigned group, every earlier group must have a clock outside \(A_i\) ringing before \(t\). Each later group must do the same unless it contains \(r\), in which case it already has a clock at \(t\). Let \(C_{ir}\) be the maximum over these required groups of their earliest time outside \(A_i\). Use \(0\) for no requirements and \(+\infty\) for an impossible one. The variable \(C_{ir}\) depends only on clocks outside \(A_i\). Ties between distinct finite clocks have probability zero. The density contribution for this choice of \(i,r\) is therefore \(\lambda_r e^{-t}\Prb(C_{ir}<t)\). Since \(1+z/a=1/a\), integration gives
-\[
-  1-f_k(z) =\sum_i\sum_{r\in A_i}\lambda_r\, \E\!\left[\int_{C_{ir}}^\infty e^{-t/a}\,dt\right] =\sum_i\sum_{r\in A_i}\lambda_r\,\E[a e^{-C_{ir}/a}].
-\]
-For fixed \(c\ge0\) the second derivative of \(a e^{-c/a}\) is \(c^2 e^{-c/a}/a^3\ge0\). The term for \(c=+\infty\) is zero. The normalized clocks have a distribution independent of \(a\), so the sum is convex in \(a=1-z\). Continuity handles the endpoints.
-\end{proof}
-
-\newpage
-\begin{proof}[Proof of Theorem~\ref{thm:clock}]
-Let \(D\) be the set selected by the clocks and let \(p_v=\Prb(v\in D)\). If \(p_v>0\), then \(x_v>0\) and complementary slackness gives \(w(v)=y(N[v])\). If \(y_u>0\), then \(x(N[u])=1\). Padding \(N[u]\) with zero coordinates to size \(k+1\) and using \(f_k(0)=0\), Lemmas~\ref{lem:marginal} and \ref{lem:concavity} give
-\[
- \sum_{v\in N[u]}p_v\le \sum_{v\in N[u]}f_k(x_v) \le(k+1)f_k(1/(k+1))=\alpha_k\qquad(y_u>0).
-\]
-Exchanging the order of summation and applying duality now gives
-\[
- \E\,w(D)=\sum_u y_u\sum_{v\in N[u]}p_v \le\alpha_k\sum_u y_u =\alpha_k\LP(J)\le\alpha_k\gamma_w(J).
-\]
-
-\lead{Deterministic implementation} Reveal only the order of positive-rate clocks. A vertex is selected precisely when it covers a demand that is still uncovered. If \(U\) is the set of uncovered demands, all their candidate clocks remain unrevealed. By the memoryless property the residual order has the same law as a fresh race with the original rates. For \(x_v>0\), the probability that \(v\) will be selected in the residual race is
-\begin{equation}\label{eq:ie}
- p_v(U)=
- \sum_{\varnothing\ne T\subseteq U\cap N[v]}
- (-1)^{|T|+1}\,\frac{x_v}{x(\bigcup_{u\in T} N[u])}.
-\end{equation}
-Indeed, winning every neighborhood indexed by \(T\) means being first in their union. This proves \eqref{eq:ie} by inclusion--exclusion. Write \(R(U)=\sum_{v:x_v>0}w(v)p_v(U)\). For \(U\ne\varnothing\), the next useful clock belongs to a positive-rate \(v\) with \(N[v]\cap U\ne\varnothing\). Write \(I(U)\) for these candidates. Conditioning on which one rings first gives
-\[
- R(U)=\sum_{v\in I(U)}\frac{x_v}{x(I(U))} \bigl(w(v)+R(U\setminus N[v])\bigr).
-\]
-Starting with \(D=\varnothing\) and \(U=V(J)\), repeatedly choose \(v\in I(U)\) minimizing \(w(v)+R(U\setminus N[v])\), add \(v\) to \(D\), and remove its covered demands from \(U\). This never increases the paid cost plus residual expectation. There are at most \(|V(J)|\) steps. Formula~\eqref{eq:ie} has at most \(2^{k+1}-1\) terms per vertex, each with a positive denominator. Rational LP solutions of polynomial encoding length and exact rational arithmetic therefore suffice for fixed \(k\).
-\end{proof}
-
-\lead{The constant for \(k=4\)} Substituting \(z=1/5\) into \eqref{eq:fk} gives
-\[
- \alpha_4= 5\left(1-\frac45\cdot\frac89\cdot\frac{12}{13}\cdot\frac{16}{17}\right) +\frac38\cdot\frac6{11}\cdot\frac9{14}\cdot\frac{12}{17} =\frac{12035}{6006}.
-\]
-
-\newpage
 \section{From the expansion to the input graph}\label{sec:transfer}
-The graph \(G\) has no weights. Write \(\pi(x)=u\) when \(x\) belongs to a block of owner \(u\). Let \(w\) be a nonnegative weight function on \(B\) and write \(w(D)=\sum_{x\in D}w(x)\).
+The input \(G\) has unit costs. Write \(\pi(x)=u\) when \(x\) belongs to a block of owner \(u\). Let \(w\) be a nonnegative weight function on \(B\) and write \(w(D)=\sum_{x\in D}w(x)\).
 
 \begin{proposition}\label{prop:projection}
 Let \(G\) be bipartite with \(n\) vertices and maximum degree at most \(d\), and let \(d\ge1\).
@@ -360,19 +212,809 @@ Since \(L(S)\) is a dominating set of \(B\), \(\card{P(D)}\le c_P\,w(D)\le c_P\r
 
 \noindent In particular, an algorithm that returns for every weight function a dominating set of \(B\) of weight at most \(\rho_d\) times the minimum, together with a polynomial-time lift and decoder, gives a dominating set of \(G\) with at most \(c_Lc_P\rho_d\) times the minimum number of vertices.
 
+\lead{Inherited weights} For a weighted input \(G=K_2\) with weights \(\omega\) taking values \(1\) and \(M>1\), give \(B\) the weights \(\omega\circ\pi\). The minimum weight of a dominating set of \(G\) is \(1\), and every dominating set of \(B\) has weight at least \(M+1\) by Proposition~\ref{prop:projection}(1).
+
+\section{Binary weights computed from the input graph}\label{sec:pricing}
+
+The weights are constructed before any dominating set of \(G\) is supplied. They record the cost of a fractional cover and the extra cost, rounded to one bit, of prescribing a first vertex. The lift takes a solution \(S\) only after the weights have been fixed. The algorithm for \(G\) never calls the lift.
+
+\subsection{The price of prescribing a vertex}\label{sec:residual}
+Fix a connected component \(C\) of \(G\), identify it with its vertex set and write \(s=|C|\). All neighborhoods in this subsection are closed neighborhoods in \(G[C]\). For \(R\subseteq C\) define
+\begin{equation}\label{eq:reslp}
+\begin{aligned}
+ \tau_C(R)
+ &=\min\Bigl\{\sum_{a\in C}x_a : x\ge0,\ 
+     \sum_{a\in N[u]}x_a\ge1\quad(u\in R)\Bigr\}\\
+ &=\max\Bigl\{\sum_{u\in R}y_u : y\ge0,\
+     \sum_{u\in R\cap N[a]}y_u\le1\quad(a\in C)\Bigr\}.
+\end{aligned}
+\end{equation}
+The two values agree by linear programming duality. The empty demand set has value zero. Only the rows are restricted to \(R\). A vertex already dominated may still cover several remaining demands. This distinction is essential for the lift. Fractional covers give lower bounds on integral cover costs~\cite{Lovasz1975}. The second program alone suffices to compute all the prices below.
+
+For \(v\in C\), put \(R_v=C\setminus N[v]\) and define
+\begin{equation}\label{eq:prices}
+ b_C=\lceil\tau_C(C)\rceil,\qquad
+ q_v=1+\lceil\tau_C(R_v)\rceil,\qquad
+ \delta_v=q_v-b_C .
+\end{equation}
+\begin{lemma}[Rounding after one prescribed choice]\label{lem:bit}
+For every \(v\in C\), \(\delta_v\in\{0,1\}\). If \(S_C\) dominates \(C\) and \(v\in S_C\), then \(q_v\le |S_C|\).
+\end{lemma}
+\begin{proof}
+Dropping rows gives \(\tau_C(R_v)\le\tau_C(C)\). Adding one unit at \(v\) to a cover of \(R_v\) gives \(\tau_C(C)\le1+\tau_C(R_v)\). Taking ceilings yields \(b_C\le q_v\le b_C+1\). Finally \(S_C\setminus\{v\}\) covers \(R_v\), so \(\lceil\tau_C(R_v)\rceil\le |S_C|-1\).
+\end{proof}
+
+\lead{Choice of a pivot} For every \(p\in C\), any dominating set meets \(N[p]\). We can therefore use the lower bound
+\begin{equation}\label{eq:branch}
+ \ell_C=\max_{p\in C}\min_{v\in N[p]}q_v,
+ \qquad b_C\le\ell_C\le\gamma(G[C]).
+\end{equation}
+Choose a maximizing \(p\), breaking ties by minimum degree and then by input order. The inequality follows by taking a member of \(S_C\cap N[p]\) and applying Lemma~\ref{lem:bit}. Computing all \(q_v\) requires only \(s\) residual programs, regardless of the number of possible pivots.
+
+\subsection{Five choices in a closed neighborhood of the expansion}
+Let \(B_C\) be the subgraph of \(B\) on the blocks owned by \(C\). There are no edges between distinct such subgraphs. Suppose first that \(s\ge2\). Choose the first neighbor \(a\) of \(p\) and let \(j=\chi(pa)\). Within \(A_{p,j}\) suppress the arguments \((p,j)\). The exchange of index one gives the ordered list
+\begin{equation}\label{eq:port}
+ \begin{aligned}
+ (z_1,z_2,z_3,z_4,z_5)&=(L_1,R_0,R_2,R_3,R_1(a,j)),\\
+ X_C&=\{z_1,\dots,z_5\}=N_B[L_1].
+ \end{aligned}
+\end{equation}
+List \(N[p]\) in input order. If it has at least five members, distribute them cyclically among five groups \(F_1,\dots,F_5\). Otherwise give each member its own singleton group and repeat the first singleton to fill the list. For each \(i\) let \(v_i\) minimize over \(v\in F_i\) the value of \(\tau_C(R_v)\), with ties resolved by input order. Set
+\begin{equation}\label{eq:option}
+                  w(z_i)=\delta_{v_i}\quad (1\le i\le5).
+\end{equation}
+In particular, \(\min_i q_{v_i}=\ell_C\). The groups allow arbitrarily large \(d\) without adding an edge to \(B\).
+
+\lead{The common cost} Since \(C\) is connected and nontrivial, deleting any one vertex from \(C\) leaves a dominating set of \(G[C]\). Thus \(1\le b_C\le s-1\). For the first \(b_C\) owners \(u\in C\setminus\{p\}\), give weight one to the whole set
+\begin{equation}\label{eq:base}
+ K_u=N_B[R_3(u,j)]
+     =\{R_3(u,j)\}\cup\{L_i(u,j):0\le i\le3\}.
+\end{equation}
+These sets are pairwise disjoint and avoid \(X_C\), including its vertex \(R_1(a,j)\). Every dominating set meets each \(K_u\) and \(X_C\).
+
+\lead{A set realizing each choice} Let \(Z_C\) consist of \(L_3,R_1\) in \(A_{p,j}\) and \(L_0,R_0\) in every other block of \(B_C\). In the distinguished block, \(L_3\) dominates all right vertices, and \(R_1\) dominates all left vertices except \(L_1\). In all other blocks the two selected vertices dominate their entire block. The only external neighbor of \(L_1\) is \(R_1(a,j)\), which is absent. Thus \(Z_C\) misses exactly the demand at \(L_1\), avoids \(X_C\), and meets each \(K_u\) just at \(L_0(u,j)\). Consequently \(Z_C\cup\{z_i\}\) dominates \(B_C\) for every \(i\).
+
+\lead{Recovering lifted sets} To recover every lifted solution at its exact cost, reserve the vertices
+\begin{equation}\label{eq:payload}
+ \{L_0,L_2\}
+ \ \cup\ \{R_2(u,j):u\in C\setminus\{p\}\}
+ \ \cup\ \{R_1(u,j):u\in C\setminus\{p,a\}\}.
+\end{equation}
+They avoid \(X_C,Z_C\) and every \(K_u\). There are \(2+(s-1)+(s-2)=2s-1\) of them, even when \(C=K_2\). Within each group use input order. Assign the first \(s\) as markers \(m_u\) for \(u\in C\), of weight zero. Assign the other \(s-1\) as \(e_1,\dots,e_{s-1}\), of weight one. All unspecified weights are zero. These auxiliary positions serve only the equalities for lifted sets. A minimum weight solution can omit all of them.
+
+For a singleton \(C=\{u\}\) give weight one to \(N_B[L_3(u,1)]\) and zero elsewhere in \(B_C\). Take \(L_0,R_0\) in every block of \(B_C\) for both the lift and the minimum weight solution. This costs one, which is necessary, and the decoder always returns \(\{u\}\). Here \(\ell_C=b_C=1\). If \(d=0\), we solve the input directly. Equivalently, a single unused color gives the same singleton convention.
+
+\begin{proposition}[Optimum and lift]\label{prop:pricedlift}
+The preceding binary weights satisfy
+\begin{equation}\label{eq:pricedopt}
+ \gamma_w(B)=\sum_C\ell_C\le\gamma(G).
+\end{equation}
+An optimum \(D^\star\) of this weighted instance can be found by taking \(Z_C\cup\{z_i\}\) for a cheapest \(z_i\) in each nontrivial component and using the singleton convention. Every dominating set \(S\) of \(G\) has a polynomial-time lift of cost exactly \(|S|\).
+\end{proposition}
+\begin{proof}
+Let \(D_C=D\cap V(B_C)\) for a dominating set \(D\) of \(B\). For each \(z_i\in D_C\cap X_C\), disjointness gives
+\begin{equation}\label{eq:domprice}
+               w(D_C)\ge b_C+w(z_i)=q_{v_i}\ge\ell_C .
+\end{equation}
+There is at least one such \(z_i\). The stated set \(Z_C\cup\{z_i\}\) costs \(q_{v_i}\), proving equality for a cheapest choice.
+
+For the lift, put \(S_C=S\cap C\) and take the first \(v\in S_C\cap N[p]\). Choose the first group \(F_i\) containing \(v\). By construction \(q_{v_i}\le q_v\le |S_C|\). Define
+\begin{equation}\label{eq:newlift}
+ L_C(S_C)=Z_C\cup\{z_i\}\cup\{m_u:u\in S_C\}
+                  \cup\{e_h:1\le h\le |S_C|-q_{v_i}\}.
+\end{equation}
+The last set uses at most \(s-1\) positions. The first two sets already dominate \(B_C\). The total cost is \(q_{v_i}+|S_C|-q_{v_i}=|S_C|\). Taking the union over components proves the assertion.
+\end{proof}
+
+\section{Decoding an arbitrary dominating set}\label{sec:decoder}
+
+The decoder must turn a lower bound on a residual cover into an actual cover. A guarantee relative to the integral optimum alone would leave a gap in this step. We give the fractional comparison explicitly.
+
+\begin{lemma}[Covering the residual demands]\label{lem:round}
+Consider a feasible unit-cost set cover instance on \(R\) with sets of size at most \(k\ge2\) and fractional optimum \(\tau\). In deterministic polynomial time one can cover \(R\) with at most
+\[
+                        (H_k-1/6)\,\tau
+\]
+sets. For sets of size at most one the factor is one.
+\end{lemma}
+\begin{proof}
+We use the greedy and matching approach of Goldschmidt, Hochbaum and Yu~\cite{Goldschmidt1993}. The following prices certify the bound against the fractional optimum. As long as some set covers at least three uncovered elements, choose one of maximum current size \(h\). Give each of its \(h\) newly covered elements price \(1/h\). On the remaining elements form a simple graph \(F\) whose edges are the available pairs, retaining a witnessing set for each edge. A singleton demand can always be served at unit cost by choosing any original set containing it.
+
+\lead{Prices on the remaining elements} Make a bipartite graph with two copies \(u_L,u_R\) of each vertex of \(F\), putting in \(u_Lv_R,v_Lu_R\) for every edge \(uv\). Compute a maximum matching \(M\) and a minimum vertex cover \(K\) using bipartite matching~\cite{HopcroftKarp1973} and alternating paths. Specifically, start from unmatched left vertices and traverse unmatched edges from left to right and matched edges from right to left. Take the unreached left vertices and the reached right vertices as \(K\). By K\"onig's matching theorem, \(|M|=|K|\). Every member of \(K\) is therefore matched and every edge of \(M\) has exactly one endpoint in \(K\).
+
+Let \(V_i\) consist of vertices with exactly \(i\) copies in \(K\), \(i=0,1,2\). Give vertices in \(V_0,V_1,V_2\) prices \(1,2/3,0\), respectively. Every neighbor of \(V_0\) lies in \(V_2\), so every available pair has price at most \(4/3\). Each individual price is at most one.
+
+To construct a cover within this budget, observe that each copy in \(K\) of a vertex in \(V_1\) must be matched to a copy outside \(K\) of a vertex in \(V_1\). Indeed, \(V_0\) has no neighbor in \(V_1\), and both copies of every vertex in \(V_2\) belong to \(K\). There are exactly \(|V_1|\) copies of vertices of \(V_1\) outside \(K\), so these matches exhaust them. On identifying the two copies of each vertex, they give a disjoint union of cycles, allowing a doubled edge. A cycle of length \(h\ge2\) is covered by \(\lceil h/2\rceil\le2h/3\) of its edges. The left copies of \(V_2\) are matched to distinct right copies of \(V_0\). Take those pairs and cover the remaining members of \(V_0\) individually. This costs at most \(|V_0|+2|V_1|/3\). Isolated elements belong to \(V_0\) and are included in this count.
+
+\lead{Comparison with the fractional optimum} Let \(p_u\) be the price assigned to element \(u\) in its phase. Fix an original set of size \(r\ge2\). Order its elements by their time of coverage, putting the matching phase last and breaking ties arbitrarily. For the first \(r-2\) elements the total price is at most \(\sum_{i=3}^r 1/i\), by maximality of each greedy choice. The last two cost at most \(4/3\) together. If both survive, they form an available pair. Otherwise the earlier one costs at most \(1/3\) and the last at most one. Thus every set has total price at most \(H_k-1/6\), also for a singleton. Dividing by this factor gives a feasible dual solution of the fractional cover program. Weak duality bounds the number of sets used by \(\sum_u p_u\le(H_k-1/6)\tau\). When every set has size at most one, selecting one set per element is optimal.
+\end{proof}
+
+\lead{Decoder} For every nontrivial component compute \(T_C=\{u\in C:m_u\in D_C\}\). If \(T_C\) dominates \(G[C]\) and \(|T_C|\le w(D_C)\), output \(T_C\). Otherwise choose a cheapest \(z_i\in D_C\cap X_C\), breaking ties by index. Include \(v_i\) and apply Lemma~\ref{lem:round} to the demands \(R_{v_i}\) with available sets \(N[a]\cap R_{v_i}\), \(a\in C\). Use the witnessing vertices of the selected sets to complete the output. Empty residuals require no further vertices. Denote the union of the component outputs by \(P(D)\).
+
+\begin{proof}[Proof of Theorem~\ref{thm:input}]
+Proposition~\ref{prop:pricedlift} proves the cost assertion. The markers in \eqref{eq:newlift} recover precisely \(S_C\), so the first branch returns \(S_C\) on every lift. In the second branch \(v_i\) dominates \(N[v_i]\) and the chosen sets cover its complement. With \(\beta_d=H_{d+1}-1/6\), Lemma~\ref{lem:round} and \eqref{eq:domprice} give
+\begin{equation}\label{eq:percomp}
+ |P(D)\cap C|
+ \le 1+\beta_d\tau_C(R_{v_i})
+ \le 1+\beta_d(q_{v_i}-1)
+ \le 1+\beta_d(w(D_C)-1).
+\end{equation}
+The last bound also holds for the marker branch and for singletons because \(w(D_C)\ge1\) and \(\beta_d\ge1\). Sum over components and apply \eqref{eq:pricedopt} to \(D^\star\).
+
+All programs in \eqref{eq:reslp} have zero--one coefficients and polynomial encoding length. At most \(n+t\) rational linear programs are required, where \(t\) counts components. Polynomial-time linear programming~\cite{AspvallStone1980} permits exact comparisons and ceilings. Equivalently, a ceiling can be determined by binary search over integer bounds on the primal objective using rational feasibility. The construction of \(B\), the weight assignment, the lift, the matching step and all remaining operations take polynomial time, even for variable \(d\).
+\end{proof}
+
+\lead{Role of the expansion} For these weights, \eqref{eq:domprice} forces a choice in every component. The algorithm constructs \(D^\star\) by minimizing the five local weights and decodes it with no markers. It requires neither a supplied dominating set of \(G\) nor an approximation algorithm run on \(G\) before the weights are assigned. The same choices can be made directly from the prices without materializing \(B\). The approximation guarantee comes from the residual cover bound. In particular, the factor \(\rho_d\) for arbitrary weights on \(B\) does not become an approximation factor for \(G\).
+
+\lead{Example} Let \(G=K_{1,d}\), \(d\ge2\), with center \(c\). The pivot is a leaf \(p\), and \(b_C=1\). Choosing \(c\) leaves no demand, while choosing \(p\) leaves \(d-1\) other leaves, fractionally coverable at cost exactly one by \(c\). Thus \(q_c=1\) and \(q_p=2\). The two choices in \(X_C\) have weights zero and one, respectively. With no markers, the first choice yields \(\{c\}\), and the second yields a dominating set of size two. This illustrates how the selected vertex of the expansion affects the output even when the marker set is empty.
+
+\lead{A strict improvement over the rounded fractional bound} Consider the prism on two six-cycles with corresponding vertices joined. Write its vertices as \((i,r)\), with \(i\) taken modulo six and \(r\in\{0,1\}\). This bipartite graph is cubic. Summing its twelve cover constraints gives a lower bound of three, attained by assigning \(1/4\) to every vertex. Hence \(b_C=3\). Every fractional cover of cost three makes every row tight. For \(z_i=x_{(i,0)}-x_{(i,1)}\), subtracting the two tight rows at column \(i\) gives \(z_{i-1}+z_{i+1}=0\). Iterating \(z_{i+2}=-z_i\) three times gives \(z_i=0\). The two equal entries in a column belong to one tight row, so each is at most \(1/2\).
+
+If \(\tau_C(R_v)\le2\) for any \(v\), adding one unit at \(v\) would produce a cover of cost at most three with an entry at least one. This contradicts the preceding bound. Thus every \(q_v\) is at least four. The two vertices in each of columns zero and three together dominate the prism. Consequently
+\[
+             b_C=3<\ell_C=\gamma_w(B)=\gamma(G)=4.
+\]
+This example shows that the extra bit can strengthen the lower bound even on a regular connected input.
+
+\subsection{A degree-independent exact case}\label{sec:exact}
+For a component \(C\), let \(J_C\) be the set of vertices of degree at least two adjacent to a leaf of \(G[C]\). The following test uses only the input graph and permits arbitrarily high degrees.
+
+\begin{proposition}[Exact transfer by reduction to a forest]\label{prop:pendant}
+Suppose that each component \(C\) is a cycle or that \(G[C\setminus J_C]\) is a forest. The same binary weights and lift admit a polynomial-time decoder with \(c_L=c_P=1\), and \(\gamma_w(B)=\gamma(G)\). This includes all forests and graphs in which every cycle contains a vertex adjacent to a leaf.
+\end{proposition}
+\begin{proof}
+Keep the marker branch. Singletons and components of order two can be dominated by one vertex. In a larger component let \(v=v_i\) be the vertex specified by the decoder. If \(v\) is a leaf, replace it by its neighbor \(z\). Otherwise set \(z=v\). In both cases \(z\) is not a leaf and \(N[v]\subseteq N[z]\), so \(\tau_C(R_z)\le\tau_C(R_v)\).
+
+Select \(z\), then select all \(h\in J_C\setminus\{z\}\) in input order. At the step for \(h\), a leaf \(u\) adjacent to \(h\) is still undominated, since only \(h\) and \(u\) can cover it. For the current demands \(R\), the row for \(u\) requires \(x_h+x_u\ge1\). Neither column covers any demand outside \(N[h]\). Dropping both columns from a fractional cover therefore leaves a cover of \(R\setminus N[h]\) of cost at most the old cost minus one. Adding \(h\) gives the converse inequality. Hence
+\begin{equation}\label{eq:forcedleaf}
+          \tau_C(R)=1+\tau_C(R\setminus N[h]).
+\end{equation}
+
+Put \(W=J_C\cup\{z\}\) and delete \(W\) from the graph of candidates. None of its vertices covers a remaining demand. The graph left is a forest by hypothesis, also when \(C\) is a cycle because \(z\) breaks that cycle. Keep every surviving vertex as a candidate, including those already dominated. Root each tree. Repeatedly choose a deepest uncovered vertex \(u\) and select its parent, or \(u\) itself if it is a root. Remove the demands covered by this choice.
+
+To prove optimality, record the vertices \(u\) that triggered selections. At the step for \(u\), every remaining demand at distance at most two from \(u\) in its tree is \(u\), its parent, its grandparent or a sibling. All are covered by the selected vertex. Thus distinct recorded vertices have distance at least three or lie in different trees. No surviving candidate can cover two of them, and no deleted candidate covers any of them. Giving each recorded demand dual value one certifies that the greedy completion costs exactly the fractional optimum for the remaining rows of \eqref{eq:reslp}.
+
+By \eqref{eq:forcedleaf}, the resulting component solution has size
+\[
+           1+\tau_C(R_z)\le 1+\tau_C(R_v)\le q_v\le w(D_C).
+\]
+This proves unit loss on the second branch. The marker branch already has unit loss and recovers every lifted set. Summing over components and applying Proposition~\ref{prop:pricedlift} proves equality of the two optima.
+\end{proof}
+
+\subsection{Rounding by a degeneracy ordering}\label{sec:sparse}
+One can improve the guarantee on sparse inputs without changing any weight or supplying any solution of \(G\). Let \(\kappa\) denote the degeneracy of \(G\), the largest minimum degree of an induced subgraph. Repeatedly remove a minimum-degree vertex and call the neighbors that remain at that moment its later neighbors. Every vertex has at most \(\kappa\) later neighbors.
+
+\begin{proposition}[An implementable improvement]\label{prop:sparse}
+The same weights and lift admit a polynomial-time decoder \(P^+\) with \(P^+(L(S))=S\) and
+\[
+ |P^+(D)|\le t+\min\{H_{d+1}-1/6,\,2\kappa+1\}\,(w(D)-t),
+\]
+where \(t\) is the number of components. In particular the loss is \(o(\ln d)\) on every family with \(\kappa=o(\ln d)\), and is at most \(H_{\lfloor\sqrt{d+1}\rfloor}-1/6\) whenever \(2\kappa+1\le H_{\lfloor\sqrt{d+1}\rfloor}-1/6\).
+\end{proposition}
+\begin{proof}
+Preserve the singleton and marker branches. In each remaining component use the same prescribed vertex \(v_i\). In addition to the previous completion, solve the primal program \eqref{eq:reslp} on \(R_{v_i}\). Let \(x\) be optimal and put \(a=2\kappa+1\). Take \(T=\{u:x_u\ge1/a\}\), then add every demand in \(U=R_{v_i}\setminus N[T]\), where \(N[T]=\bigcup_{u\in T}N[u]\). Keep the smaller completion. For \(d\ge1\) we have \(\kappa\ge1\). Each \(u\in U\) and all its neighbors are outside \(T\). The total mass on \(u\) and its later neighbors is at most \((\kappa+1)/a\). At least \(\kappa/a\) must therefore come from its earlier neighbors. A vertex outside \(T\) is an earlier neighbor of at most \(\kappa\) demands. Summation gives
+\[
+ \frac{\kappa}{a}|U|\le\kappa\sum_{v\notin T}x_v,\qquad |T|\le a\sum_{v\in T}x_v .
+\]
+Hence \(|T\cup U|\le a\tau_C(R_{v_i})\). Taking the smaller completion in \eqref{eq:percomp} proves the bound. No marker branch is altered.
+\end{proof}
+
+For example, subdividing every edge of an arbitrary simple graph once gives a bipartite graph of degeneracy at most two. The bound is at most five regardless of its maximum degree. The graphs in Proposition~\ref{prop:output} also have degeneracy at most two, since removing the demands and the leaf leaves a star. Thus the second completion removes that particular bad performance of the first algorithm. The worst-case analysis of the binary weights is given in Section~\ref{sec:loss}.
+
+\section{A transfer based on a flow of covering decisions}\label{sec:flow}
+
+We encode the joint choices used to cover successive demands. The same vertex can serve many demands. We remember that choice across consecutive rows whenever space permits, and charge several copies of one vertex against a common budget. A network flow supplies the lower bound. The decoder can recover an integral path after the weights have been fixed. No dominating set of \(G\) is an input to the construction.
+
+\subsection{Two choices at an exchange}\label{sec:flowbranches}
+Fix a nontrivial component \(C\). Choose a vertex \(p\) of minimum degree and a neighbor \(v\) of \(p\), resolving ties in input order. Let \(j=\chi(pv)\). The exchange at this edge will distinguish two cases, indexed by \(e\in\{0,1\}\). In case \(e=1\) select \(v\) and remove its covered demands. In case \(e=0\) forbid \(v\). The respective residual demands and available candidates are
+\[
+ R_1=C\setminus N_G[v],\qquad R_0=C,\qquad A=C\setminus\{v\}.
+\]
+Every row has a candidate in either case because \(C\) has no isolated vertex. In this section the subscripts of \(R_e\) specify cases. Write \(\gamma_e\) for the minimum size of a dominating set of \(C\) with \({\bf1}_{v\in S}=e\), including the cost \(e\).
+
+\subsection{Remembering choices across a cut}\label{sec:flowstates}
+Fix a case \(e\). Write \(m=|R_e|\) locally and list the demands \(u_1,\ldots,u_m\) in input order. For each \(a\in A\), list the positions \(i\) with \(a\in N_G[u_i]\). Join consecutive positions in this list by links. A link from \(i\) to \(j\) crosses the cuts after positions \(i,\ldots,j-1\). Retain links so that at most
+\[
+                 K=2\lceil\log_2(n+1)\rceil
+\]
+cross any cut. One deterministic rule processes candidates in decreasing order of list length, with ties in input order. For each candidate, scan its links from left to right, retaining a link if every crossed cut has room. Splitting at every omitted link partitions the list of \(a\) into runs \(\mathcal I_a\). Write \(r_a=|\mathcal I_a|\), with \(r_a=0\) for an empty list, and \(r_e^{\max}=\max(\{1\}\cup\{r_a:a\in A\})\). A run consists only of its listed positions, even if its endpoints enclose other rows.
+
+We use a layered decision diagram in the sense of Bergman et al.~\cite{Bergman2016}. A state after row \(i\) records which runs crossing this cut have already been used. A run crosses a cut if one of its retained links crosses that cut. A transition for row \(i\) chooses one witness \(a\in A\cap N_G[u_i]\). If the run of \(a\) containing \(i\) is unmarked, the transition activates it and costs one. Otherwise the transition costs zero. Retain all marks until the last occurrence of their run, then erase them. There is an empty initial state and an empty terminal state. If \(m=0\), use one zero-cost transition. At most one run is activated on a transition. The diagram has at most \(1+(m+1)2^K\) states and \(O(1+m(d+1)2^K)\) transitions. In particular it has polynomial size even when \(d\) grows.
+
+A path covers the demands by its witnesses. If a vertex is used in several runs, the path charges it once per used run. The corresponding dominating set needs that vertex only once. Conversely any feasible set for this case induces a path by choosing an available member of the set in each row. The difference between these two costs is the reason for the following shared budget.
+
+\subsection{Charging each original vertex once}\label{sec:flowbudget}
+Let \(\mathcal F_e\) be the nonnegative unit flows from the initial state to the terminal state. For a run \(I\in\mathcal I_a\) let \(\mathcal A_{a,I}\) be the transitions that activate it. Define
+\begin{equation}\label{eq:budget}
+ \begin{aligned}
+ p_{a,I}(f)&=\sum_{\alpha\in\mathcal A_{a,I}} f_\alpha,\\
+ L_e&=e+\min\sum_{a\in A} x_a,\\
+ &\quad f\in\mathcal F_e,\quad 0\le x_a\le1\quad(a\in A),\\
+ &\quad p_{a,I}(f)\le x_a\quad(a\in A,\ I\in\mathcal I_a),\\
+ U_e&=e+\text{minimum path cost in the diagram}.
+ \end{aligned}
+\end{equation}
+The two constraints following the minimum define its feasible region. The same variable \(x_a\) bounds each of the activation probabilities of \(a\). At the minimum, \(x_a\) equals the largest such probability (or zero for an empty list), so a vertex selected in many runs need not be charged many times. The flow and shortest path problems have polynomial size and rational data~\cite{AspvallStone1980}. The encoder needs only the two values \(L_e\). It need not recover a path, store witnesses or compute \(U_e\).
+
+\begin{lemma}[Lower and upper certificates]\label{lem:flowbudget}
+For each case one has
+\begin{equation}\label{eq:bracketsflow}
+       \lceil L_e\rceil\le\gamma_e\le U_e
+                 \le e+r_e^{\max}(L_e-e).
+\end{equation}
+The vector \(x\) of any feasible flow solution fractionally covers the residual rows using the allowed candidates.
+\end{lemma}
+\begin{proof}
+A unit flow in the layered graph decomposes into a distribution on paths by successively subtracting the minimum flow on a positive source-to-terminal path. A run can be activated only once on each path. Thus \(p_{a,I}\) is the probability that it is used. At row \(i\), the event that \(a\) is the chosen witness implies that the run \(I\) of \(a\) containing \(i\) is used. Summing the probabilities of the possible witnesses gives \(\sum_{a\in A\cap N_G[u_i]}x_a\ge1\).
+
+A path induced by a feasible dominating set, together with its indicator on \(A\), satisfies every budget in \eqref{eq:budget}. Hence \(L_e\le\gamma_e\). Taking the distinct witnesses of a shortest path together with \(v\) when \(e=1\) proves \(\gamma_e\le U_e\). For an optimal flow the expected path cost is
+\[
+       \sum_{a\in A}\sum_{I\in\mathcal I_a}p_{a,I}(f) \le\sum_{a\in A}r_a x_a \le r_e^{\max}(L_e-e).
+\]
+The shortest path costs at most this expectation.
+\end{proof}
+
+\subsection{The integer weights and the two maps}\label{sec:flowtransfer}
+In the block of \(p\) at color \(j\) use the same exchange edge as in \eqref{eq:port}, now with \(v\) as the partner. Give the external vertex \(R_1(v,j)\) weight \(\lceil L_1\rceil\), and give each of the other four members of \(X_C=N_B[L_1(p,j)]\) weight \(\lceil L_0\rceil\). Here \(L_e\) without vertex arguments denotes the value in \eqref{eq:budget}. Construct \(Z_C\) for this anchor and partner. Use the \(2|C|-1\) reserved positions of \eqref{eq:payload}, with \(a=v\). Keep the \(|C|\) markers free and give the other \(|C|-1\) positions weight one. Give all remaining vertices weight zero. In particular the sets in \eqref{eq:base} carry no common charge in this construction. Call these weights \(\widehat w\). For isolated vertices use the singleton convention of Section~\ref{sec:pricing}.
+
+Put
+\begin{equation}\label{eq:certificate}
+ b_C'=\min_{e=0,1}\lceil L_e\rceil,\qquad
+ u_C'=\min_{e=0,1}U_e,\qquad
+ \eta_C=u_C'/b_C',\qquad \eta=\max_C\eta_C ,
+\end{equation}
+setting all three component quantities to one on singletons. By \eqref{eq:bracketsflow}, \(1\le b_C'\le\gamma(G[C])\le u_C'\). The bounds are computable without knowing \(\gamma(G[C])\).
+
+\begin{theorem}[Transfer with shared vertex costs]\label{thm:flow}
+For every bipartite input of maximum degree \(d\ge1\) the above integer weights and deterministic polynomial-time maps \(\widehat L,\widehat P\) satisfy
+\begin{equation}\label{eq:flowresult}
+ \begin{aligned}
+ \gamma_{\widehat w}(B)&=\sum_C b_C',\\
+ \widehat w(\widehat L(S))&=|S|,\qquad
+             \widehat P(\widehat L(S))=S,\\
+ |\widehat P(D)|&\le
+       \min\{\eta,\ H_{d+1}-1/6,\ 2\kappa+1\}\,\widehat w(D).
+ \end{aligned}
+\end{equation}
+The last inequality holds for every dominating set \(D\) of \(B\). An optimum for these weights is computable in polynomial time. If \(\eta=1\), the decoded solution from that optimum is a minimum dominating set of \(G\).
+\end{theorem}
+\begin{proof}
+For a nontrivial component, every dominating set meets \(X_C\). The set \(Z_C\) is free and misses just the anchor, so adding a cheapest member of \(X_C\) attains \(b_C'\). This proves the first equality.
+
+For \(S_C=S\cap C\), choose case \(e={\bf1}_{v\in S_C}\) and add to \(Z_C\) the external vertex in case one or the anchor in case zero. Mark \(S_C\) exactly and add the first \(|S_C|-\lceil L_e\rceil\) unit-cost positions. This number is between zero and \(|C|-1\) by Lemma~\ref{lem:flowbudget}. The component cost is exactly \(|S_C|\). As before, return the markers if they dominate the component and their number is at most its paid cost. This recovers every lifted set.
+
+Otherwise read a cheapest member of \(D\cap X_C\) and let \(e\) be its case. The paid cost \(w_C=\widehat w(D\cap V(B_C))\) is at least \(\lceil L_e\rceil\). Construct the following candidates.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item Decode a shortest path from the case attaining \(u_C'\). Remove duplicate witnesses and include its prescribed vertex, if any. This gives at most \(u_C'\le\eta_C w_C\) vertices.
+\item For the case read from \(D\), use the residual cover of Lemma~\ref{lem:round} on the allowed candidates, with \(v\) added when \(e=1\). Lemma~\ref{lem:flowbudget} gives size at most \(e+\beta_d(L_e-e)\le\beta_d w_C\).
+\item In the same case apply the threshold argument of Proposition~\ref{prop:sparse} to the optimal \(x\), extending it by \(x_v=0\). For each still uncovered demand add any allowed witness, including when the demand is \(v\). Such a witness exists. The same count of incoming mass bounds the number of repairs, giving at most \(e+(2\kappa+1)(L_e-e)\le(2\kappa+1)w_C\) vertices.
+\end{enumerate}
+Take a smallest candidate. In the first choice the decoder is free to use the other case since its output only needs to dominate \(G\). All bounds also hold in the marker and singleton branches. Summation proves \eqref{eq:flowresult}. The basic construction uses two polynomial-size flow programs per nontrivial component.
+\end{proof}
+
+\lead{A checkable sublogarithmic guarantee} Taking in \eqref{eq:bracketsflow} a case attaining \(b_C'\) gives \(\eta_C\le\max_e r_e^{\max}\). Thus a bound of \(s\) runs per candidate certifies loss at most \(s\). More generally, the computed ratio \(\eta\) itself suffices, even when some candidates have many runs. On any family with \(\eta=o(\ln d)\) the transfer has sublogarithmic loss. The numerical target \(H_{\lfloor\sqrt{d+1}\rfloor}-1/6\) holds whenever the certificate in \eqref{eq:flowresult} is at most that quantity. All these tests use input data alone.
+
+\subsection{Combining orders without changing the expansion}\label{sec:orders}
+The two flow values and the two path values can be improved independently. Choose any polynomial-size, polynomial-time generated family \(\mathcal O_C\) of demand orders and feasible link selections. Include the original order. One choice adds the reverse order and orders obtained by sorting the demands by degree in each direction, breaking ties by input order. For each case take
+\begin{equation}\label{eq:orders}
+        L_e^+=\max_{o\in\mathcal O_C}L_e(o),\qquad
+        U_e^+=\min_{o\in\mathcal O_C}U_e(o).
+\end{equation}
+The two extrema need not come from the same diagram.
+
+\begin{proposition}[Monotone improvement]\label{prop:orders}
+Theorem~\ref{thm:flow} remains valid with the quantities in \eqref{eq:orders} in place of \(L_e,U_e\). The resulting certificate \(\eta^+\) satisfies \(1\le\eta^+\le\eta\). Enlarging the family can only decrease the certified ratio.
+\end{proposition}
+\begin{proof}
+All orders bound the same integral value \(\gamma_e\), so \(\lceil L_e^+\rceil\le\gamma_e\le U_e^+\). Use \(\lceil L_e^+\rceil\) for the weights and the lift. For the fractional candidates use the flow attaining \(L_e^+\). For the integral candidate decode a path attaining the smaller of the two values \(U_e^+\). These are precisely the comparisons used in the proof of Theorem~\ref{thm:flow}. In each component the denominator of \(\eta_C\) can only increase and its numerator can only decrease.
+\end{proof}
+
+\lead{Overall approximation on a disconnected input} The loss inequality applies to every \(D\), whereas for the specific minimum weight solution the component bounds give a finer value. Let \(b_C^+=\min_e\lceil L_e^+\rceil\), \(u_C^+=\min_e U_e^+\), and \(a=\min\{\beta_d,2\kappa+1\}\). For a singleton component both values are one. Then
+\[
+  \frac{|\widehat P(D^\star)|}{\gamma(G)} \le \frac{\sum_C\min\{u_C^+,a b_C^+\}}{\sum_C b_C^+} \le \min\{\eta^+,a\}.
+\]
+Indeed, the numerator bounds the decoded cardinality component by component, and the denominator is a lower bound on \(\gamma(G)\). A component with a large individual ratio thus contributes in proportion to its certified lower bound.
+
+\subsection{Sharing across a small vertex cover}\label{sec:frontier}
+
+There is a second way to represent the decisions, useful when many demands share the same small set of neighbors. Write \(\xi(C)\) for the minimum vertex cover size of \(G[C]\). The parameter is computable by bipartite matching~\cite{HopcroftKarp1973}. Related parameterizations of domination are studied in~\cite{GroupedDomination2024}.
+
+\begin{proposition}\label{prop:frontier}
+For a component with \(\xi(C)\le K\), one can use a decision diagram with \(O(|C|4^K)\) states in which every vertex is charged at most once per path. This gives \(b_C'=u_C'=\gamma(G[C])\) in polynomial time. The diagrams can be chosen independently in each component.
+\end{proposition}
+\begin{proof}
+Take a minimum vertex cover \(J\) and set \(I=C\setminus J\), which is independent. Fix a case \(e\) from Section~\ref{sec:flowbranches}. First branch over the subset \(A_0\subseteq J\) selected for domination, respecting the required membership of \(v\) if \(v\in J\). Charge \(|A_0|\) and record the subset of \(J\) dominated so far, initially \(J\cap N[A_0]\). At the first branch we may use parallel transitions distinguished by the subset selected.
+
+Now scan \(I\) in input order. At \(y\in I\) we may omit \(y\) only if it has a neighbor in \(A_0\), since it has no neighbor in \(I\). Taking \(y\) costs one and adds \(N[y]\cap J\) to the recorded subset. Respect the prescribed membership of \(v\) if \(v\in I\). Accept precisely the terminal states in which all of \(J\) is dominated. At any step it suffices to store \(A_0\) and the recorded subset, giving at most \(4^{|J|}\) states per layer.
+
+Every accepted path is a feasible solution of the selected case, and conversely every such solution determines an accepted path. Each vertex is selected at most once. Charge the prescribed unit for \(v\) inside the path cost, omitting the external summand \(e\) in \eqref{eq:budget} for this diagram. For each vertex use one budget constraint on the total flow of transitions selecting it. The sum of the minimal budgets is the expected path cost. Its minimum over unit flows equals the shortest path cost, which equals \(\gamma_e\). The encoder uses these two values, and only the decoder needs to recover a path. The lift and marker proof of Theorem~\ref{thm:flow} is unchanged. On this component the shortest-path candidate alone suffices to certify unit loss.
+\end{proof}
+
+In particular, the transfer is exact if each nontrivial component has one side of size at most \(2\lceil\log_2(n+1)\rceil\). The opposite side may have arbitrary size. The test also applies to components whose minimum vertex cover meets both sides.
+
+\lead{Algorithm for an arbitrary input} Handle isolated vertices first. For each remaining component use the diagram in Proposition~\ref{prop:frontier} if the vertex cover test succeeds. Otherwise build the two diagrams in Section~\ref{sec:flowstates}. One may combine orders by Proposition~\ref{prop:orders}. Use the resulting lower values to assign the exchange weights, choose a cheapest member of each \(X_C\) and add the free vertices of \(Z_C\). Decode by Theorem~\ref{thm:flow}. This applies to every bipartite graph. The computed value of \(\eta\) quantifies the improvement for that input. Section~\ref{sec:colors} adds a different way to control the cost by grouping the demands that can be served together.
+
+\lead{Finite checks} For \(2\le s\le6\) and \(1\le b\le\lfloor s/2\rfloor\), take all subsets of the edges between the first \(b\) and the last \(s-b\) vertices, retaining connected graphs. This gives 299 labeled inputs with prescribed bipartitions. We tested the two conditional diagrams in input order both with the stated \(K\) and with a single link allowed across each cut. On these inputs the two component bounds coincided with the minimum cardinality found by enumeration. For the vertex-cover implementation we checked both conditional optima and all 9,289 input dominating sets, including the cost and marker identities in \eqref{eq:flowresult}. For the graph on one edge we also checked the decoder inequality on all 42,319 dominating sets of its expansion. These counts concern finite tests. The guarantees for arbitrary input sizes follow from the preceding proofs.
+
+\section{Grouping demands by color}\label{sec:colors}
+
+The expansion uses exactly \(d\) edge colors. A vertex of degree \(d\) sees every one of them. We introduce a second coloring for the decoder. A color can now be shared by many demands served by one vertex. The quantity charged to that vertex is the number of distinct colors on the groups it can serve in full. The following construction computes the groups, the coloring and a cost bound from the input graph.
+
+\subsection{Common witnesses and successive vertex covers}\label{sec:merge}
+Fix a nontrivial component \(C\). Take a rational optimum \(x\) of \eqref{eq:reslp} for all rows of \(C\), with \(0\le x_a\le1\). Truncation at one preserves feasibility. Write \(\tau=\tau_C(C)\) and \(x(T)=\sum_{a\in T}x_a\). Use the two sides of \(C\) as the initial vertex colors. Fix an integer \(b\ge2\) and set \(\alpha_b=1-1/b\). For a nonempty group \(Q\) of demands on one side, define
+\begin{equation}\label{eq:common}
+ I(Q)=\bigcap_{u\in Q}N_G[u],\qquad
+ Q\text{ is admissible if }\ x(I(Q))\ge\alpha_b.
+\end{equation}
+Each singleton is admissible. A member of \(I(Q)\) dominates every vertex of \(Q\). The intersection is taken over the entire group, so the test can be repeated after any number of mergers.
+
+\lead{One round} Start with an admissible partition on each side. Within a side, label its \(h\ge2\) current groups by the integers \(0,\ldots,h-1\). For each of the \(\lceil\log_2 h\rceil\) bit positions, split the labels according to that bit. Join groups \(Q,Q'\) across the split if
+\[
+                       x(I(Q)\cap I(Q'))\ge\alpha_b.
+\]
+Compute a maximum matching and a minimum vertex cover in this bipartite graph, using alternating paths as in Lemma~\ref{lem:round}. Choose the split with largest cover size. Merge the pairs of its matching, retaining every unmatched group. Rebuild the graphs on the resulting partition and repeat on each side until no merge is possible. All ties can be settled in input order.
+
+\begin{lemma}[Cost of a round]\label{lem:merger}
+If the chosen cover has size \(s\), the round removes exactly \(s\) groups. It realizes the maximum number of disjoint admissible mergers for that split. The final partition contains no admissible pair on the same side. The process runs in polynomial time.
+\end{lemma}
+\begin{proof}
+Every disjoint family of pairs uses distinct members of any vertex cover. The matching attains this bound by K\"onig's theorem. Equation~\eqref{eq:common} is preserved since \(I(Q\cup Q')=I(Q)\cap I(Q')\). Any two distinct labels differ in some bit, so a compatible pair forces a positive matching in some split. Each productive round reduces the number of groups. There are fewer than \(|C|\) such rounds and each requires at most \(O(\log |C|)\) bipartite matching computations~\cite{HopcroftKarp1973}.
+\end{proof}
+
+\lead{The colors seen by a candidate} For a final partition \(\mathcal Q\), form a graph on the groups within each side. Two groups are adjacent when their sets \(I\) intersect. Color greedily, with disjoint palettes for the two sides. Give each demand the color of its group. This is a proper vertex coloring of \(G[C]\). It uses at most \(2(d(d+1)+1)\) colors. Indeed, \(|I(Q)|\le d+1\) and any \(a\in I(Q)\) can serve at most \(d\) other groups since the groups are disjoint subsets of \(N_G[a]\) whenever they are served by \(a\). For a candidate \(a\) let
+\begin{equation}\label{eq:visible}
+ \mathcal Q_a=\{Q\in\mathcal Q:a\in I(Q)\},\qquad
+ q_a=|\mathcal Q_a|,\qquad q=\max_{a\in C}q_a\le d+1 .
+\end{equation}
+The groups in \(\mathcal Q_a\) have pairwise different colors. Thus \(q_a\) counts exactly the colors of the groups that \(a\) can serve in full. A color reused elsewhere incurs no additional cost at \(a\).
+
+\begin{proposition}[Local color bound]\label{prop:localcolors}
+Put \(g(0)=0\), \(g(1)=1\) and \(g(j)=H_j-1/6\) for \(j\ge2\). From any admissible partition one can compute a dominating set \(T\) of \(C\) satisfying
+\begin{equation}\label{eq:colorcost}
+ |T|\le \frac{1}{\alpha_b}\sum_{a\in C}x_a g(q_a)
+       \le \frac{g(q)}{\alpha_b}\,\tau .
+\end{equation}
+Each merger weakly decreases every \(q_a\).
+\end{proposition}
+\begin{proof}
+Cover the groups by the sets \(\mathcal Q_a\) at unit cost. By admissibility \(x/\alpha_b\) is a fractional cover. Run the greedy and matching algorithm of Lemma~\ref{lem:round}. Its proof bounds the sum of prices on each individual set of size \(j\) by \(g(j)\), before taking the maximum set size. With \(p_Q\) the resulting nonnegative prices, the selected vertices satisfy
+\[
+ |T|\le\sum_Q p_Q \le\frac{1}{\alpha_b}\sum_a x_a\sum_{Q\in\mathcal Q_a}p_Q \le\frac{1}{\alpha_b}\sum_a x_a g(q_a).
+\]
+Covering the groups dominates all their demands. A merged group is served by \(a\) only when both parents were served by \(a\).
+\end{proof}
+
+In particular, for \(b=2\) the certified factor is at most \(2g(q)\). If the computed local color count is \(d^{o(1)}\), this gives \(o(\ln d)\). The next construction bounds the cost even when a few candidates see many colors.
+
+\subsection{Choosing the initial groups}\label{sec:intervals}
+Order the demands on each side separately. For \(a\in C\) let \(\ell_a\) count the maximal intervals of consecutive ones in the two lists \(({\bf1}_{a\in N_G[u]})_u\), adding the counts on the two sides. Here a zero always breaks an interval. The runs in Section~\ref{sec:flowstates} could jump over zeros. Put
+\begin{equation}\label{eq:variation}
+ W=\sum_a x_a\ell_a,\qquad R_C=W/\tau,\qquad 1\le R_C\le d+1 .
+\end{equation}
+Each column contains its diagonal entry and has at most \(d+1\) ones. Chekuri and Inamdar~\cite[Theorem~3.9]{ChekuriInamdar2022} give an \(O(\log k)\) approximation for weighted covering of points by unions of at most \(k\) intervals, as a special case of their result for unions of pseudodisks. Here we measure the average number of intervals under the fractional solution and derive an explicit bound against that same solution.
+
+\lead{Finding the order} On each side introduce one extra row \(o\) with \(A_o=\varnothing\), and put \(A_u=N_G[u]\) for real rows. Use the pseudometric
+\[
+                       D_x(u,v)=x(A_u\triangle A_v).
+\]
+A tour from \(o\) through that side and back to \(o\) charges every interval twice, once on entry and once on exit. Hence the sum of the two tour lengths is \(2W\). This is the weighted form of the tour representation of consecutive block minimization \cite{HaddadiLayouni2008}. For each side double a minimum spanning tree, traverse the doubled edges from \(o\) and list real rows at their first visits. Shortcutting cannot increase length, by the triangle inequality. A spanning tree costs at most an optimal tour. Consequently the computed \(W\) is at most twice the minimum for the chosen \(x\), even if the input labels give a poor order. Keep the input order instead if it gives a smaller \(W\). With an order fixed one may further minimize \(\sum_a\ell_a x_a\) over the optimal face of \eqref{eq:reslp} by one linear program.
+
+\begin{lemma}[Partition by losses of fractional mass]\label{lem:mass}
+For every \(b\ge2\) one can construct an admissible partition with \(m_b\le bW\) groups, including after the successive mergers.
+\end{lemma}
+\begin{proof}
+For consecutive rows in either list charge the transition from \(u\) to \(v\) the amount \(x(A_u\setminus A_v)\). Include the transition from the last row to \(o\). Each interval has exactly one end, so the total charge on both lists is \(W\). Start a group at the first row. Extend it while the sum of charges internal to it stays at most \(1/b\). If adding a row would exceed this limit, cut before that row and reset the internal sum to zero.
+
+The first row has mass at least one. Every candidate that disappears from its common intersection is charged at least once inside the group. The remaining mass is at least \(1-1/b\). For counting, assign each group both its internal charges and its outgoing transition. Every nonfinal group has assigned charge greater than \(1/b\), and the last group on each side has outgoing charge at least one. No transition is counted twice. Thus the initial number of groups is at most \(bW\). Lemma~\ref{lem:merger} preserves this bound.
+\end{proof}
+
+\begin{proposition}[A bound in terms of the average]\label{prop:average}
+For the partition of Lemma~\ref{lem:mass}, let \(F_b=\tau/\alpha_b\). A second deterministic choice of dominating set \(T_b\) satisfies
+\begin{equation}\label{eq:avg}
+ |T_b|\le F_b\bigl(1+\ln^+(m_b/F_b)\bigr)
+       \le \tau\,\frac b{b-1}\bigl(1+\ln((b-1)R_C)\bigr),
+\end{equation}
+where \(\ln^+ z=\max\{0,\ln z\}\).
+\end{proposition}
+\begin{proof}
+Repeatedly take a vertex serving the largest number of remaining groups. If \(h>0\) groups remain, their total fractional coverage by \(x/\alpha_b\) is at least \(h\). This vector has cost \(F_b\). Thus the step removes at least \(\max\{1,h/F_b\}\) groups. The increasing concave function
+\[
+ \Phi(h)=
+ \begin{cases}
+ h,&0\le h\le F_b,\\
+ F_b(1+\ln(h/F_b)),&h>F_b
+ \end{cases}
+\]
+has derivative \(\min\{1,F_b/h\}\) for \(h>0\). The decrease in \(\Phi\) in a step is at least the number removed times the derivative at the old value of \(h\), hence at least one. This gives the first bound, using \(\Phi(0)=0\). The second follows from \(m_b/F_b\le(b-1)R_C\) and \(R_C\ge1\).
+\end{proof}
+
+\lead{A third choice for short lists} Treat each of the \(\ell_a\) intervals of \(a\) as a separate unit-cost set of demands. On each side take the leftmost uncovered row and an interval containing it that ends farthest to the right. Repeat to exhaust both lists. No interval contains two rows at which a choice was made, since its right endpoint would have been reached at the first choice. Each such row has covering mass at least one, and the total mass of all interval copies is \(W\). At most \(W\) intervals are taken. Returning their distinct owners gives a dominating set of size at most \(R_C\tau\).
+
+\subsection{Stronger prices from the two sides}\label{sec:sideprice}
+We give two ways to raise a lower bound using vertex colors. They require no dominating set. Write \(X_C^0,Y_C^0\) for the two sides of \(C\), reserving \(X_C\) for the exchange neighborhood in \(B\). Let \(d_C=\Delta(G[C])\). Define \(s_C\) as the minimum of \(i+j\) over integers \(0\le i\le |X_C^0|\), \(0\le j\le |Y_C^0|\) with
+\begin{equation}\label{eq:sides}
+ i+d_Cj\ge |X_C^0|,\qquad d_C i+j\ge |Y_C^0|.
+\end{equation}
+The counts of selected vertices on the two sides satisfy both inequalities. In particular \(s_C\le\gamma(G[C])\).
+
+\lead{Grouping equal degrees} Refine either side by degree. For each nonempty class \(Y\) of degree \(r\ge1\) let \(X=\bigcup_{y\in Y}N_G(y)\) be the union of its open neighborhoods. Use the numbers
+\begin{equation}\label{eq:missing}
+ m=|X|,\quad M=|\{N_G(y):y\in Y\}|,\quad
+ \delta=\binom mr-M,\quad
+ s=\max\{j\in\{0,\ldots,m\}:\tbinom jr\le\delta\}.
+\end{equation}
+Here \(N_G(y)=N_G[y]\setminus\{y\}\) and \(\binom jr=0\) for \(j<r\). Greedily pack pairwise disjoint closed neighborhoods contained in \(C\setminus(X\cup Y)\), scanning in increasing order of size. Let \(p_Y\) be their number.
+
+\begin{lemma}[Lower bound from a degree class]\label{lem:count}
+Every dominating set of \(C\) has size at least \(m-s+p_Y\). A set of points dominating \(Y\) of size \(m-r+1\) if \(\delta=0\), or \(m-r\) otherwise, can be found in polynomial time.
+\end{lemma}
+\begin{proof}
+Keep the selected vertices of \(X\) and replace each selected \(y\in Y\) by one of its neighbors. The resulting set \(T\subseteq X\) meets all \(M\) distinct neighborhoods and costs at most the number selected in \(X\cup Y\). Every \(r\)-subset of \(X\setminus T\) is missing from the family. Thus \(\binom{m-|T|}{r}\le\delta\), giving \(|T|\ge m-s\). Each packed neighborhood requires another, distinct selected vertex.
+
+If \(\delta=0\), omit any \(r-1\) points of \(X\). Otherwise omit a missing \(r\)-subset. One occurs among the first \(M+1\) subsets in lexicographic order, so testing membership in the explicit family suffices. In either case the points left meet every neighborhood. All binomial coefficients used in \eqref{eq:missing} have at most \(m+1\) bits.
+\end{proof}
+
+\begin{lemma}[Inclusion--exclusion bound]\label{lem:bonf}
+In the setting of \eqref{eq:missing}, let \(0\le K\le m\) be an integer and \(s\le m\) an odd integer. For \(T\subseteq X\) let \(p_T\) be the fraction of vertices \(y\in Y\) with \(T\subseteq N_G(y)\). For \(0\le j\le s\) let \(a_j\) be the minimum of \(p_T\) over the \(j\)-subsets \(T\) when \(j\) is even, and the maximum when \(j\) is odd. If
+\begin{equation}\label{eq:bonf}
+ \sum_{j=0}^{s}(-1)^j\binom Kj a_j>0,
+\end{equation}
+then every dominating set of \(C\) has at least \(K+1+p_Y\) vertices. The sum is computed in time polynomial in \(|C|\) when \((m+1)^s\le|C|\).
+\end{lemma}
+\begin{proof}
+Let \(Z\subseteq X\) with \(|Z|=K\), and let \(y\) be uniform in \(Y\). The probability that \(N_G(y)\cap Z=\varnothing\) equals \(\sum_{j=0}^{K}(-1)^j\sum_{T\subseteq Z,|T|=j}p_T\). Truncating this alternating sum after an odd index gives a lower bound, by Bonferroni's inequalities. The truncated sum is at least \(\sum_{j\le s}(-1)^j\binom Kj a_j\), because an even term is at least \(\binom Kj a_j\) and an odd term is at most \(\binom Kj a_j\). So some \(y\in Y\) has \(N_G(y)\cap Z=\varnothing\). Hence no set of at most \(K\) points of \(X\) meets all neighborhoods \(N_G(y)\), because such a set extends to a \(K\)-subset of \(X\). The proof of Lemma~\ref{lem:count} gives a set \(T\subseteq X\) that meets all of them and has size at most the number of selected vertices in \(X\cup Y\), so there are at least \(K+1\) such vertices. The packed neighborhoods add \(p_Y\) further vertices. There are at most \((m+1)^s\) sets \(T\) to examine.
+\end{proof}
+
+Use the maximum of the bounds of Lemma~\ref{lem:count}, of Lemma~\ref{lem:bonf} over all odd \(s\) and all \(K\) with \((m+1)^s\le|C|\), and \(s_C\), denoted by \(\lambda_C\). Do not add bounds from overlapping classes. The decoder can complete each point set from Lemma~\ref{lem:count} by choosing a vertex covering the largest number of remaining demands and adding every demand still uncovered. If there are no remaining demands, omit this completion.
+
+\subsection{The transfer and its degree dependence}\label{sec:colortransfer}
+Write
+\[
+ \mathcal B_d=\{2,\ldots,2+\lceil\log_2(d+1)\rceil\}.
+\]
+For each \(b\in\mathcal B_d\), apply Lemma~\ref{lem:mass} and the successive merging rule. Use the two group covers of Propositions~\ref{prop:localcolors} and~\ref{prop:average}. Use also the interval cover and the completions from the degree classes. Denote by \(T_C^\circ\) a smallest of these candidates, allowing the additional explicit solution in Proposition~\ref{prop:cyclic} below whenever its recognition test succeeds. Define
+\begin{equation}\label{eq:colorprices}
+ t_{C,e}=\max\{\lceil L_e\rceil,\lambda_C\},\qquad
+ b_C^\circ=\min_e t_{C,e},\qquad
+ z_C=|T_C^\circ|/b_C^\circ .
+\end{equation}
+Use the flow conventions of Section~\ref{sec:flow}, including its exact option for a small vertex cover. Set \(R_C=z_C=b_C^\circ=1\) and \(T_C^\circ=C\) on a singleton. For \(u\ge1\) put
+\begin{equation}\label{eq:psi}
+ \Psi_d(u)=\min\left\{u,\ 
+   \min_{b\in\mathcal B_d}\frac b{b-1}
+                      \bigl(1+\ln((b-1)u)\bigr)\right\}.
+\end{equation}
+
+\begin{theorem}[Transfer by grouping demands]\label{thm:colors}
+For every bipartite \(G\) of maximum degree \(d\ge1\), the following integer weights \(w^\circ\) and maps \(L^\circ,P^\circ\) are computable in deterministic polynomial time. Put \(R=\max_C R_C\) and \(z=\max_C z_C\). For every dominating set \(S\) of \(G\) and every dominating set \(D\) of \(B\),
+\begin{equation}\label{eq:colorsmain}
+\begin{aligned}
+ \gamma_{w^\circ}(B)&=\sum_C b_C^\circ,\\
+ w^\circ(L^\circ(S))&=|S|,\qquad P^\circ(L^\circ(S))=S,\\
+ |P^\circ(D)|&\le
+       \min\{\eta,\beta_d,2\kappa+1,z\}\,w^\circ(D),\\
+ 1\le z&\le\Psi_d(R)\le 2(1+\ln R).
+\end{aligned}
+\end{equation}
+For each nontrivial component the further bound \(z_C\le\min_{b\in\mathcal B_d}g(q(b))/\alpha_b\) holds, with \(q(b)\) given by \eqref{eq:visible} at that threshold. A minimum weight dominating set of \(B\) for these weights is computable in polynomial time.
+\end{theorem}
+\begin{proof}
+Give the external choice in \(X_C\) weight \(t_{C,1}\) and the other four choices weight \(t_{C,0}\). Keep all other positions as in Section~\ref{sec:flowtransfer}. Both lower bounds in \eqref{eq:colorprices} are at most \(\gamma_e\) by Lemma~\ref{lem:flowbudget}, \eqref{eq:sides}, Lemma~\ref{lem:count} and Lemma~\ref{lem:bonf}. Thus a cheapest choice together with the free set \(Z_C\) attains \(b_C^\circ\), and every dominating set pays at least this much. To lift, mark \(S\cap C\), choose its case \(e\), and fill the first \(|S\cap C|-t_{C,e}\) unit positions as in Theorem~\ref{thm:flow}. This is an integer between zero and \(|C|-1\). The decoder first accepts the markers if they dominate and their number is at most the component payment under \(w^\circ\). This proves both identities for the lift.
+
+Otherwise take the smaller of \(T_C^\circ\) and the flow decoder's output on this component, evaluated with the weights \(\widehat w\). These weights are pointwise at most \(w^\circ\), so all three bounds of Theorem~\ref{thm:flow} hold. The first candidate costs at most \(z_C\) times the component payment. Since \(b_C^\circ\le\gamma(G[C])\), we have \(z_C\ge1\).
+
+For an ordinary flow, extending the feasible vector of Lemma~\ref{lem:flowbudget} by \(x_v=e\) covers all of \(C\). Consequently \(\tau_C(C)\le L_e\) in both cases. This inequality also holds for the exact diagram since \(L_e=\gamma_e\). Hence \(\tau_C(C)\le b_C^\circ\). Dividing the bounds for the group and interval covers by \(b_C^\circ\) now proves the claims about \(z_C\). The function \(\Psi_d\) is nondecreasing, and \(b=2\) gives the last inequality. Sum over components, including the singleton convention. The decoder compares integer sizes, so it need not evaluate logarithms. The loop has \(O(\log(d+1))\) iterations and all rational programs and combinatorial subroutines have polynomial size.
+\end{proof}
+
+\lead{A version using only the grouping algorithm} One can dispense with both flow programs. In \eqref{eq:colorprices} use \(\lceil\tau_C(C)\rceil\) in place of each \(\lceil L_e\rceil\). Keep both exchange choices and the same lift and marker test. For the other branch choose the smallest of \(T_C^\circ\), the cover in Lemma~\ref{lem:round} for all rows, and the rounding of Proposition~\ref{prop:sparse} for the same \(x\). The proof above gives \eqref{eq:colorsmain} with \(\eta\) omitted and \(z\) recomputed for this denominator. In particular this version uses no integral solution in its weights.
+
+\lead{Asymptotic consequences} For \(u\in[1,d+1]\) take \(b=1+\lceil1+\ln u\rceil\), which belongs to \(\mathcal B_d\). With \(k=b-1\) one has \(1+\ln u\le k\le2+\ln u\), so
+\begin{equation}\label{eq:colorasym}
+ \Psi_d(u)\le(1+1/k)(1+\ln u+\ln k)
+            \le\ln u+\ln(2+\ln u)+3 .
+\end{equation}
+The lift has \(c_L=1\). Thus \(R=d^{o(1)}\) suffices for \(c_Lc_P=o(\ln d)\), and \(R=O((\ln d)^A)\) for fixed \(A>0\) gives \(O(\ln\ln d)\). These are conditions on a computable quantity. The construction applies to every input. The estimate \(R\le d+1\) alone gives no uniform sublogarithmic conclusion.
+
+\subsection{Separating candidates with many intervals}\label{sec:tail}
+A small fraction of the mass can be carried by columns with very many intervals. We now give a criterion using a geometric mean over the entire graph. Retain the weights and lift of Theorem~\ref{thm:colors}. Write \(x\) for the concatenation of the component optima, taking \(x_a=\ell_a=1\) at an isolated vertex. Put
+\[
+\begin{aligned}
+ T&=\sum_a x_a,& J&=1+\lfloor\log_2(d+1)\rfloor,\\ h_a&=1+\lfloor\log_2\ell_a\rfloor,& \mu_j&=\frac1T\sum_{a:h_a>j}x_a .
+\end{aligned}
+\]
+Thus \(h_a\) is the number of bits in the positive integer \(\ell_a\). The vector \((\mu_j)_{j=1}^J\) is rational and directly computable. For a fixed order, minimizing \(\sum_a h_a x_a\) among optimal fractional covers is another rational linear program. If this option is used, one can retain the optimal vector for Theorem~\ref{thm:colors} and compare both outputs in the decoder.
+
+\begin{theorem}[A bound allowing exceptional columns]\label{thm:tail}
+A polynomial-time refinement of the decoder preserves \eqref{eq:colorsmain} and also satisfies
+\begin{equation}\label{eq:tails}
+ c_Lc_P\le\min_{1\le j\le J}
+    \left\{4(1+j\ln 2)(1-\mu_j)+2\beta_d\mu_j\right\}.
+\end{equation}
+In particular, define
+\[
+                 M_x=\prod_a \ell_a^{x_a/T}.
+\]
+If \(M_x=d^{o(1)}\), then \(c_Lc_P=o(\ln d)\). It suffices that for every fixed \(\eps>0\) the share of fractional mass on vertices with \(\ell_a>d^\eps\) tends to zero.
+\end{theorem}
+\begin{proof}
+For each \(j\) split the candidates into \(A=\{a:h_a\le j\}\) and its complement. Assign a row \(u\) to the first part when \(x(N_G[u]\cap A)\ge1/2\), and to the second part otherwise. Each part has a fractional cover given by twice the restriction of \(x\) to its candidates. Empty demand lists cost zero.
+
+In each component use the inherited row orders for the first part. Deleting rows cannot increase the interval count of a column. Apply Lemma~\ref{lem:mass} and Proposition~\ref{prop:average} with \(b=2\) and the doubled vector. Their proofs require only fractional feasibility. In detail, if the vector on this part has mass \(f>0\), its total weighted interval count is at most \(2^j f\). There are at most \(2^{j+1} f\) groups, and the fractional cost for the group cover is at most \(2f\). The greedy bound is therefore \(2f(1+j\ln 2)\). Summed over components this gives at most \(4T(1-\mu_j)(1+j\ln 2)\) vertices. For the second part apply Lemma~\ref{lem:round} directly to the assigned rows and allowed candidates, giving at most \(2\beta_d T\mu_j\) vertices. The union dominates all rows.
+
+In each component let \(S_C^\star\) be a smallest set among \(T_C^\circ\) and the unions obtained at all thresholds. Keep the marker test first. In the other branch compare the flow output also with \(S_C^\star\). Thus all guarantees of Theorem~\ref{thm:colors} hold. Denote the resulting decoder by \(P_{\mathrm{new}}\) and write \(w_C\) for the component payment. A successful marker test costs at most \(w_C\), while the other branch costs at most \(|S_C^\star|\). Since both quantities are at least \(b_C^\circ\), the output size is at most \(w_C+|S_C^\star|-b_C^\circ\). Writing \(p=\sum_C b_C^\circ\), we obtain for every feasible \(D\)
+\[
+ \frac{|P_{\mathrm{new}}(D)|}{w^\circ(D)} \le 1+\frac{\sum_C |S_C^\star|-p}{w^\circ(D)} \le \frac{\sum_C |S_C^\star|}{p} \le \frac{\sum_C |S_C^\star|}{T}.
+\]
+The second step uses \(w^\circ(D)\ge p\) and a nonnegative numerator. The last uses \(p\ge T\). Comparison with each fixed \(j\) proves \eqref{eq:tails}.
+
+Finally let \(A_x=T^{-1}\sum_a x_a h_a\). Then \(1\le A_x\le J\), \(A_x\le1+\log_2 M_x\), and \(\mu_j\le A_x/(j+1)\). The choice \(j=\lceil\sqrt{J A_x}\rceil\) in \eqref{eq:tails} gives \(O(\sqrt{J A_x})\), since \(\beta_d=O(J)\). Thus \(\ln M_x=o(\ln d)\) gives the claimed loss. For the last criterion, split the weighted mean of \(\ln\ell_a\) at \(d^\eps\). After division by \(\ln d\), the first part is at most \(\eps\) and the other at most \(\ln(d+1)/\ln d\) times a vanishing fraction. Let \(\eps\) tend to zero.
+\end{proof}
+
+For instance, if columns with more than \((\ln d)^A\) intervals carry at most \(O(1/\ln d)\) of the fractional mass, for fixed \(A>0\), then taking \(j=\lceil\log_2(1+(\ln d)^A)\rceil\) in \eqref{eq:tails} gives \(O(\ln\ln d)\). This calculation allows those exceptional columns to have as many as \(d+1\) intervals. The algorithm tries every integer threshold. It never needs to compute the product \(M_x\) or know an asymptotic rate in advance.
+
+\subsection{Families with large degree}\label{sec:colorfamilies}
+\begin{proposition}[Few intervals in each neighborhood]\label{prop:fewintervals}
+Suppose each component admits separate orders of its two sides in which every open neighborhood is a union of at most \(k\) intervals on the opposite side. The orders need not be supplied. Then \(R\le2(k+1)\). For \(k=d^{o(1)}\) the loss in Theorem~\ref{thm:colors} is \(o(\ln d)\).
+\end{proposition}
+\begin{proof}
+In these orders a column uses at most \(k\) intervals on the opposite side and a singleton on its own side. This bounds the optimal \(W\) for every feasible \(x\) of cost \(\tau\) by \((k+1)\tau\). The spanning tree construction loses a factor of at most two. Apply \eqref{eq:colorasym}.
+\end{proof}
+
+For example, replace each vertex of a bipartite graph of maximum degree \(k\) by an independent set of arbitrary positive size and each edge by all edges between its two sets. Ordering each set consecutively proves the hypothesis. Taking a \(k\)-regular base and sets of size \(2^k\) gives \(d=k2^k\), degeneracy \(d\), and loss \(O(\ln\ln d)\). The underlying base can have arbitrarily many vertices. The following family has distinct open neighborhoods on both sides and admits an exact calculation.
+
+\begin{proposition}[Cyclic neighborhoods]\label{prop:cyclic}
+Let \(2\le k<m\). On two sets of \(m\) vertices each, indexed modulo \(m\), join \(y_i\) to \(x_i,\ldots,x_{i+k-1}\). Write \(m=h(k+1)+r\), \(0\le r\le k\). The graph can be recognized under arbitrary relabeling in polynomial time, and the transfer satisfies
+\begin{equation}\label{eq:cyclic}
+              b_C^\circ=\gamma(G[C])=2h+\min\{r,2\},
+              \qquad z_C=1 .
+\end{equation}
+\end{proposition}
+\begin{proof}
+For any \(i+j=s\), the smaller left side in \eqref{eq:sides} is \(s+(k-1)\min\{i,j\}\le s+(k-1)\lfloor s/2\rfloor\). At \(s=2h-1,2h,2h+1\) the latter expression takes the values \(h(k+1)-k,h(k+1),h(k+1)+1\). Monotonicity gives the claimed lower bound on \(s_C\).
+
+The pair \(y_j,x_{j+k}\) dominates both sides at all indices from \(j\) through \(j+k\), inclusive. Use the \(h\) starts \(j=0,k+1,\ldots,(h-1)(k+1)\). If \(r=1\), add \(x_{m-1}\), which also dominates \(y_{m-1}\). If \(r\ge2\), add a pair starting at \(h(k+1)\), with indices read modulo \(m\). This attains the lower bound and is the extra candidate used in \eqref{eq:colorprices}.
+
+For recognition, first check the two side sizes and regularity. If \(k=m-1\), the missing edges form a perfect matching, and any order on the first side works. Otherwise connect two first-side vertices in an auxiliary graph when they have \(k-1\) common neighbors. For cyclic separation \(t\in\{1,\ldots,m-1\}\), the overlap is
+\[
+             \max(0,k-t)+\max(0,k-m+t).
+\]
+For \(2\le k\le m-2\) this equals \(k-1\) exactly when \(t=1\) or \(t=m-1\). Thus the auxiliary graph must be a single cycle. Traverse it in either direction and check that the neighborhoods on the other side are exactly the \(m\) distinct cyclic windows of length \(k\), each once. The check supplies the indexing and prevents false positives.
+\end{proof}
+
+These graphs belong to the circular-convex bipartite class, for which Pandey and Panda~\cite{PandeyPanda2019} give a polynomial-time domination algorithm. Here the explicit formula proves that the two side counts alone price the expansion exactly.
+
+\begin{proposition}[Nearly complete families of subsets]\label{prop:holes}
+Let \(2\le r<m\). Use \(m\) points, a vertex \(h\) adjacent to all points, one leaf at \(h\), and one demand adjacent to the points of each \(r\)-subset except for \(\delta\) missing subsets. Assume every point occurs and \(0\le\delta\le r\). Then \(z_C=1\) and
+\[
+ b_C^\circ=\gamma(G[C])=
+ \begin{cases}
+ m-r+2,&\delta=0,\\
+ m-r+1,&1\le\delta\le r .
+ \end{cases}
+\]
+\end{proposition}
+\begin{proof}
+On the side of \(h\), the degree-\(r\) class consists of precisely the demands. Its point set has size \(m\) and the leaf's closed neighborhood gives \(p_Y=1\). The largest \(s\) in \eqref{eq:missing} is \(r-1\) for \(\delta=0\) and \(r\) otherwise, since \(\binom{r+1}r=r+1\). Lemma~\ref{lem:count} attains the corresponding bound on the demands. One more vertex, \(h\), covers all remaining rows.
+\end{proof}
+
+\lead{Effect of the grouping prices} For a concrete comparison take \(m=128t,\ r=127t,\ \delta=0\) with \(t\ge1\). Proposition~\ref{prop:holes} raises the component price to \(t+2\). The flow price \(b_C'\) is exactly three for every order allowed by Section~\ref{sec:flowstates}. To see this, write \(M=\binom{128t}t\). The bound \(M\le(128e)^t<2^{9t}\) gives \(n+1\le2^{9t+1}\) and \(K\le18t+2\). A matching of size \(K+1\) exists by greedily assigning distinct incident points to \(K+1\) different demands, since \(r>K\) and \(M>K\). Thus the small vertex cover option does not apply.
+
+The unique leaf prescribes \(v=h\). In case one only demand rows remain. At each row at most \(2K\) point occurrences can belong to nonsingleton runs. Each such occurrence has a retained link across the cut immediately before or after this row. Choose uniformly among the at least \(r-2K>m/2\) singleton point occurrences at each row. This distribution uses no persistent marks and is feasible with budget \(1/(r-2K)\) per point and zero elsewhere. It gives \(L_1\le1+m/(r-2K)<3\). Conversely, in both cases the leaf and \(h\) require a combined unit of cost. The demands require strictly more than one additional unit of fractional mass on points and demand vertices, since no single candidate meets every demand row. Indeed, a cover of total mass one would have its entire support in every row. Hence \(L_0,L_1>2\), proving the comparison. It is the lower bound in the weights that improves here. The argument makes no assumption about the size returned by a particular path.
+
+\lead{Finite checks of the grouping rules} On the same 299 labeled inputs as in Section~\ref{sec:frontier}, we checked primal and dual feasibility and equality of the fractional objectives with rational arithmetic. For the chosen fractional vectors we compared the tree orders to exhaustive order minimization. The thresholds in \(\mathcal B_d\) produced 927 partitions and 70 pair mergers. We checked \eqref{eq:colorcost}, \eqref{eq:avg}, the interval cover bound and the validity of 1,220 degree-class lower bounds against enumerated optima. The 842 threshold splits in Theorem~\ref{thm:tail} also satisfied the two separate covering bounds. Separately, for every \(3\le m\le95\) and \(2\le k<m\) we permuted both sides of the cyclic graph and recovered its order. In all 4,371 cases the constructed size agreed with the integer lower bound \eqref{eq:sides}. For \(m\le7\) we also excluded a smaller dominating set by enumeration. The proofs above are independent of these checks.
+
+\section{Certified transfers}\label{sec:rank}
+
+\begin{proposition}[Certified solutions give transfers]\label{prop:cert}
+Let \(A\) be a dominating set of \(G\) and \(b\) an integer with \(1\le b\le\gamma(G)\), both computed from \(G\) in polynomial time. Then there are weights \(w:V(B)\to\{0,1\}\), a lift \(L\) and a decoder \(P\), computed from \(G\) alone in polynomial time, with \(w(L(S))=|S|\), \(P(L(S))=S\) and \(|P(D)|\le(|A|/b)\,w(D)\) for all dominating sets \(S\) of \(G\) and \(D\) of \(B\).
+\end{proposition}
+\begin{proof}
+The construction of Theorem~\ref{thm:binary} uses only \(A\) and \(b\).
+\end{proof}
+
+\section{Performance of the binary benchmark}\label{sec:loss}
+
+In this section \(w\) is exactly the weight function of Section~\ref{sec:pricing}. Write \(\tau(G)\) for the fractional domination number, given on a connected graph by \(\tau_C(C)\). Consider the following ratio of optimum values for \(d\ge2\).
+\[
+  R(d)=\sup_{\substack{G\ {\rm connected,\ bipartite}\\\Delta(G)=d}} \frac{\gamma(G)}{\gamma_w(\B)} .
+\]
+It is independent of the choice of proper edge coloring by \eqref{eq:pricedopt}. For every such graph, Lemma~\ref{lem:bit} and Proposition~\ref{prop:pricedlift} give
+\begin{equation}\label{eq:squeeze}
+ \lceil\tau(G)\rceil\ \le\ \gamma_w(\B)=\ell_C\
+ \le\ \lceil\tau(G)\rceil+1.
+\end{equation}
+If \(D^\star\) is a minimum weight dominating set of \(B\), even an unrestricted decoder must satisfy
+\begin{equation}\label{eq:decoderlower}
+ \gamma(G)\le |P(D^\star)|\le c_P\,\gamma_w(\B).
+\end{equation}
+Thus \(R(d)\) is a lower bound for every uniform decoder guarantee at degree \(d\). The lift in \eqref{eq:newlift} has \(c_L=1\). Even if we replace it, any common lift bound at degree \(d\) must satisfy \(c_L\ge1\), since the star \(K_{1,d}\) has both optima equal to one. For the given lift the lower bound applies instance by instance.
+
+\subsection{An explicit counterexample}
+
+For a family \(\mathcal F\) of nonempty subsets of a finite set \(X\), form a graph with a point vertex for each \(x\in X\), a demand vertex \(y_F\) for each \(F\in\mathcal F\), and the incidence edges \(xy_F\) for \(x\in F\). Join a new vertex \(h\) to all points and give \(h\) at least one private leaf. Repeated sets may have distinct demand vertices. This graph is connected and bipartite, with points and leaves on one side. Denote by \(\nu(\mathcal F)\) the minimum size of a set of points meeting every member of \(\mathcal F\). Then
+\begin{equation}\label{eq:hit}
+                \gamma(G)=1+\nu(\mathcal F).
+\end{equation}
+Indeed, \(h\) and a minimum hitting set dominate the graph. Conversely, a dominating set spends at least one vertex on \(h\) or a private leaf. Keep all selected points and replace each selected \(y_F\) by any one point in \(F\). This meets every demand and uses at most the original cardinality minus one.
+
+\begin{proposition}[An expansion of optimum four]\label{prop:four}
+Let \(r\ge3\), \(X=\{1,\ldots,2r\}\), and take all \(r\)-subsets of \(X\) as demands, with one private leaf at \(h\). The resulting graph \(G_r\) satisfies
+\[
+  \gamma(G_r)=r+2,\qquad \tau(G_r)=3,\qquad \gamma_w(B_\chi(G_r))=4.
+\]
+In particular, \(c_P\ge(r+2)/4\) for any decoder, irrespective of its running time.
+\end{proposition}
+\begin{proof}
+The complement of a hitting set has size at most \(r-1\), and this condition suffices. Equation~\eqref{eq:hit} gives the integral optimum. Put \(M=\binom{2r}{r}\) and \(a=\binom{2r-1}{r-1}=M/2\). Each point belongs to \(a\) demands. Assigning one unit to \(h\) and \(1/r\) to each point gives a fractional solution of cost three. Conversely, the private leaf requires one unit on itself and \(h\) together. Summing the demand rows gives
+\[
+      a\sum_{u\in X}x_u+\sum_{F\in\mathcal F}x_{y_F}\ge M .
+\]
+Thus the points and demands cost at least \(M/a=2\) in total.
+
+To compute the extra bit, take any demand \(p=y_F\) as a possible pivot. Prescribing a point \(v\in F\) leaves the private leaf and all \(r\)-subsets of \(X\setminus\{v\}\) as demands. The same counting argument on \(2r-1\) points gives residual cost at least \(1+(2r-1)/r>2\). Prescribing \(p\) itself leaves the private leaf and \(M-1\) other demands, of combined cost at least \(1+(M-1)/a>2\). In both cases the leaf row is disjoint from the columns used in the demand count. Hence \(q_v\ge4\) for every \(v\in N[p]\). By \eqref{eq:branch} and \eqref{eq:squeeze} this forces \(\ell_C=4\).
+
+Finally \(d_r=\max\{2r+1,a+1\}\le4^r\) and \(d_r\to\infty\). Substitution in \eqref{eq:decoderlower} gives
+\begin{equation}\label{eq:explicit-no}
+      c_P\ge\frac{r+2}{4}\ge\frac{\ln d_r}{4\ln4}+\frac12 .
+\end{equation}
+This single family rules out \(o(\ln d)\).
+\end{proof}
+
+\subsection{The leading coefficient of the loss}
+
+\begin{theorem}[Asymptotically sharp decoder loss]\label{thm:sharp}
+For all sufficiently large integers \(d\),
+\begin{equation}\label{eq:sharp}
+  \ln d-3\ln\ln d-O(1)\ \le\ R(d)\ \le\ H_{d+1}-1/6.
+\end{equation}
+In particular \(R(d)/\ln d\to1\). The lower bound holds without any complexity assumption.
+\end{theorem}
+\begin{proof}
+The upper bound follows by applying \eqref{eq:goal} to \(D^\star\) and using \(\gamma_w(B)\ge1\). For the lower bound we use a random uniform set system, as in probabilistic bounds on transversal numbers~\cite{Alon1990}. Put
+\[
+ q=\lceil\ln d\rceil,\quad m=q^3,\quad r=q^2,\quad k=\bigl\lfloor(q-2)(\ln d-3\ln\ln d)\bigr\rfloor .
+\]
+Independently sample \(d-1\) uniform \(r\)-subsets of \(m\) points. For large \(d\), \(0<k\le q^2\). A fixed \(k\)-set is missed by one sample with probability
+\[
+ p=\frac{\binom{m-k}{r}}{\binom mr} =\prod_{j=0}^{k-1}\left(1-\frac{r}{m-j}\right) \ge \left(1-\frac1{q-1}\right)^k \ge e^{-k/(q-2)}\ge\frac{(\ln d)^3}{d}.
+\]
+The penultimate inequality uses \(\ln(1+x)\le x\) at \(x=1/(q-2)\). By the union bound the probability that some \(k\)-set hits every sample is at most
+\[
+ \binom mk(1-p)^{d-1} \le\exp\!\left(3q^2\ln q-(1-1/d)(\ln d)^3\right)=o(1).
+\]
+A smaller hitting set could be extended to size \(k\). Choose a realization with transversal number at least \(k+1\).
+
+Use the incidence construction with \(d-m\) private leaves at \(h\). For large \(d\) this number is positive. The degree of \(h\) is \(d\), each point has degree at most \(1+(d-1)\), and every demand has degree \(r\le d\). By \eqref{eq:hit} we have \(\gamma(G)\ge k+2\). One unit at \(h\) and \(1/r\) on each point give \(\tau(G)\le1+m/r=1+q\). Thus \eqref{eq:squeeze} yields
+\[
+ \frac{\gamma(G)}{\gamma_w(B)} \ge\frac{k+2}{q+2} \ge\frac{q-2}{q+2}(\ln d-3\ln\ln d) \ge\ln d-3\ln\ln d-4 .
+\]
+This proves \eqref{eq:sharp}. The random choice serves only to prove existence of inputs. All algorithms in Theorem~\ref{thm:input} remain deterministic.
+\end{proof}
+
+\lead{Scope of the obstruction} The argument also applies to any modified weights satisfying \(\gamma_w(B)\le A\tau(G)+K\) on connected inputs, with fixed \(A>0\) and \(K\ge0\). The same examples force \(c_P\ge(k+2)/(A(q+1)+K)\), of logarithmic order. In particular, adding a fixed number of units to the fractional bound cannot give sublogarithmic loss for a cost-preserving lift. This conclusion concerns the decoder inequality. A separate example below measures the actual cardinality returned relative to \(\gamma(G)\).
+
+\subsection{Certified bounds on the random instances}\label{sec:random}
+The lower bound \(\ln d-3\ln\ln d\) of Theorem~\ref{thm:sharp} concerns the weights of Section~\ref{sec:pricing}, which satisfy \(\gamma_w(B)\le\lceil\tau(G)\rceil+1\). The weights of Theorem~\ref{thm:colors} also use Lemma~\ref{lem:bonf}, and the same random graphs give a small loss for them.
+
+\begin{proposition}[Random incidence graphs]\label{prop:randomcert}
+Let \(q=\lceil\ln d\rceil\), \(m=q^3\), \(r=q^2\). Let \(s\) be the largest odd integer with \((m+1)^{4s}\le d-1\), and \(K=\lfloor qs/8\rfloor\). Let \(G\) be the graph of Theorem~\ref{thm:sharp} built from \(d-1\) independent uniform \(r\)-subsets of \(m\) points. With probability \(1-o(1)\) as \(d\to\infty\) the following hold. Condition \eqref{eq:bonf} holds for the points and the demands, so \(\gamma(G)\ge K+2\). Greedy computes a dominating set \(D\) with \(|D|\le q^2+1\), and \(|D|\le512\ln q\,\gamma(G)\) for large \(d\). The weights of Theorem~\ref{thm:colors} satisfy \(c_Lc_P=O(\ln q)=O(\ln\ln d)\).
+\end{proposition}
+\begin{proof}
+Put \(\pi_j=\binom rj/\binom mj\le(r/m)^j=q^{-j}\), the probability that a fixed \(j\)-set of points lies in a random \(r\)-subset. Every point lies in some demand with probability \(1-o(1)\), since a fixed point is missed with probability at most \(e^{-(d-1)/q}\). The number of subsets of size at most \(s\) is at most \((m+1)^s\le(d-1)^{1/4}\). By Chebyshev's inequality and the union bound, with probability at least \(1-(d-1)^{-1/12}\) every such \(T\) has \(|p_T-\pi_{|T|}|\le(d-1)^{-1/3}\). Then the sum in \eqref{eq:bonf} is at least
+\[
+ \sum_{j=0}^{s}(-1)^j\binom Kj\pi_j-(d-1)^{-1/3}\sum_{j\le s}\binom Kj\ge\sum_{j=0}^{s}(-1)^j\binom Kj\pi_j-(d-1)^{-1/12},
+\]
+since \(\sum_{j\le s}\binom Kj\le(K+1)^s\le(m+1)^s\le(d-1)^{1/4}\).
+
+Fix a \(K\)-set \(Z\) of points. The sum \(\sum_{j\le s}(-1)^j\binom Kj\pi_j\) is the truncation of the inclusion--exclusion sum for the probability that a random \(r\)-subset misses \(Z\). By Bonferroni's inequalities it is at least this probability minus the first omitted term \(\binom K{s+1}\pi_{s+1}\). For \(q\ge4\) and \(K\le qs/8\le q^2\),
+\[
+ \Pr[\text{miss}]=\prod_{i<K}\Bigl(1-\frac r{m-i}\Bigr)\ge\Bigl(1-\frac1{q-1}\Bigr)^K\ge e^{-K/(q-2)}\ge e^{-s/4}.
+\]
+Also \(\binom K{s+1}\pi_{s+1}\le\bigl(eK/((s+1)q)\bigr)^{s+1}\le(e/8)^{s+1}\). The quantity \((e/8)^{s+1}e^{s/4}\) decreases in \(s\), because \((e/8)e^{1/4}<1\), and equals \((e/8)^2e^{1/4}<0.149\) at \(s=1\). So \((e/8)^{s+1}\le0.15\,e^{-s/4}\) for \(s\ge1\). Since \(s\le\ln(d-1)/(4\ln(m+1))\), we have \(e^{-s/4}\ge(d-1)^{-1/16}\). Hence the sum is at least \(0.85\,(d-1)^{-1/16}-(d-1)^{-1/12}>0\) for large \(d\). Also \(s\ge1\) for large \(d\), because \((m+1)^4\le d-1\).
+
+The demands form a class of degree \(r\) whose union of neighborhoods is the set of \(m\) points, and \(p_Y=1\) because the hub and its leaves carry the packed neighborhood \(\{z,h\}\). Lemma~\ref{lem:bonf} gives \(\gamma(G)\ge K+2\).
+
+Each demand has exactly \(r\) points, so the points of the remaining demands have total degree \(r\) times their number, and some point lies in at least a \(1/q\) fraction of them. After \(q^2\) steps fewer than \((d-1)e^{-q}<1\) demands remain. Together with \(h\), this gives a dominating set of size at most \(q^2+1\).
+
+The next odd integer \(s+2\) violates \((m+1)^{4(s+2)}\le d-1\), so \(s>\ln(d-1)/(4\ln(m+1))-2\). Also \(m+1=q^3+1\le q^4\), so \(\ln(m+1)\le4\ln q\) and \(s>\ln(d-1)/(16\ln q)-2\ge\ln d/(32\ln q)\) for large \(d\). Since \(K>qs/8-1\), we get \(K+2>qs/8\ge q\ln d/(256\ln q)\). As \(q\le\ln d+1\), \((q^2+1)/(q\ln d)=q/\ln d+1/(q\ln d)\le1+2/\ln d\le2\) for large \(d\). Hence \(|D|/(K+2)\le512\ln q\).
+
+For the weights of Theorem~\ref{thm:colors}, \(b_C^\circ\ge\lambda_C\ge K+2\). The candidate of Proposition~\ref{prop:average} with \(b=2\) has size at most \(2\tau(1+\ln R_C)\le2(q+1)(1+\ln(d+1))\), since \(\tau\le1+m/r=q+1\) and \(R_C\le d+1\). So \(z\le2(q+1)(1+\ln(d+1))/(K+2)=O(\ln q)\).
+\end{proof}
+
+\subsection{A logarithmic ratio for the actual output}\label{sec:actual}
+
+The previous lower bound compares different objectives. A decoder could conceivably produce an optimum of \(G\) even when that comparison is poor. We now analyze the specific algorithm of Theorem~\ref{thm:input} on instances with \(\gamma_w(B)=\gamma(G)\). The construction uses the row and column choices familiar from the analysis of greedy Set Cover~\cite{Slavik1997}.
+
+\begin{proposition}\label{prop:output}
+There are connected bipartite graphs of unbounded maximum degree \(d\) on which the solution \(D^\star\) constructed in Proposition~\ref{prop:pricedlift} satisfies
+\[
+ \gamma_w(B)=\gamma(G),\qquad \frac{|P(D^\star)|}{\gamma(G)}=(1-o(1))\ln d .
+\]
+The conclusion holds for every tie breaking in the greedy phase.
+\end{proposition}
+\begin{proof}
+Fix an integer \(b\ge3\) and put \(t=b^2\). Define positive integers \(m_i\) and partial sums \(s_i\) by
+\[
+ s_0=0,\qquad m_i=1+\left\lfloor\frac{s_{i-1}}{b-1}\right\rfloor, \qquad s_i=s_{i-1}+m_i\quad(1\le i\le t).
+\]
+Use point vertices \(a_1,\ldots,a_b\) for columns and \(u_1,\ldots,u_t\) for rows. For each pair \((i,j)\), add \(m_i\) distinct demands with just the two neighbors \(u_i,a_j\). As before, \(h\) is adjacent to all points and to one leaf \(z\).
+
+The columns and \(h\) form a dominating set of size \(b+1\). Choose one demand in each of the cells \((j,j)\), \(1\le j\le b\). Their closed neighborhoods and \(N[z]\) are pairwise disjoint. This gives \(\tau(G)=\gamma(G)=b+1\), and hence the same value for \(\gamma_w(B)\) by \eqref{eq:squeeze} and \eqref{eq:pricedopt}.
+
+Prescribing \(h\) leaves just the cell demands, of fractional cost \(b\), so \(q_h=b+1\). Prescribing \(z\) leaves the \(b\) diagonal demands and the row vertex \(u_{b+1}\). Their closed neighborhoods are pairwise disjoint, giving \(q_z=b+2\) by Lemma~\ref{lem:bit}. Thus \(z\) maximizes \eqref{eq:branch}. As the unique leaf, it wins the minimum-degree tie break. The cheapest choices in \(X_C\) all represent \(h\), and the constructed optimum has no markers.
+
+With rows \(1,\ldots,i\) remaining, each column covers \(s_i\) demands, whereas a largest row covers \(bm_i>s_i\). The strict inequality is equivalent to \((b-1)m_i>s_{i-1}\). Each demand itself covers only one remaining demand. Since \(m_i\) is nondecreasing, deleting any largest row leaves the same multiset of smaller row sizes. Every row covers at least three demands until selected. The algorithm therefore selects all \(t\) rows and returns \(t+1\) vertices.
+
+Finally, let \(\lambda=b/(b-1)\). The recurrence gives \(\lambda^{t-1}\le s_t\le(b-1)(\lambda^t-1)\) and \(m_t\le\lambda^{t-1}\). Thus
+\[
+ d=\max\{b+t+1,1+s_t,1+bm_t\},\qquad \ln d=(t-1)\ln\lambda+O(\ln b)=b+O(\ln b).
+\]
+The output ratio is \((b^2+1)/(b+1)=b-1+2/(b+1)\), proving the claim.
+\end{proof}
+
+\section{Limits of degree-independent transfer}\label{sec:uniform}
+Theorem~\ref{thm:input} yields \(c_L=1\) and \(c_P=\beta_d\) for \(d\ge1\). Proposition~\ref{prop:pendant} shows that high degree alone does not force a loss. The following obstruction concerns the full class of bipartite graphs.
+
 \begin{remark}[Known hardness]\label{rem:hardness}
 Minimum dominating set is hard to approximate on bipartite graphs.
 \begin{enumerate}
 \item It is NP-hard to approximate within \(1+1/390\) on bipartite graphs of maximum degree at most \(3\)~\cite[Theorem~6]{ChlebikDom2008}.
-\item There are absolute constants \(C>0\) and \(B_0\ge3\) such that for every \(B\ge B_0\) it is NP-hard to approximate within \(\ln B-C\ln\ln B\) on bipartite graphs of maximum degree at most \(B\)~\cite[Theorem~3]{ChlebikDom2008}. The proof uses the result of Trevisan for Set Cover with sets of size at most \(B\)~\cite{Trevisan2001}.
-\item For each fixed \(0<\eps<1\), the Set Cover gap~\cite{DinurSteurer2014} and the bipartite incidence reduction~\cite{ChlebikDom2008} give hardness within \((1-\eps)\ln n\) for unrestricted degree. Only item~2 is needed below.
+\item There are absolute constants \(C>0\) and \(B_0\ge3\) such that for every \(k\ge B_0\) it is NP-hard to approximate within \(\ln k-C\ln\ln k\) on bipartite graphs of maximum degree at most \(k\)~\cite[Theorem~3]{ChlebikDom2008}. The proof uses the result of Trevisan for Set Cover with sets of size at most \(k\)~\cite{Trevisan2001}.
+\item For each fixed \(0<\eps<1\), the Set Cover gap \cite[Corollary~1.3]{DinurSteurer2014} gives hardness within \((1-\eps)\ln n\) for unrestricted degree. To see the effect of the additive cost in the incidence reduction~\cite{ChlebikDom2008}, take \(r\) disjoint copies of a nonempty feasible instance and one additional vertex adjacent to every set vertex in every copy. If the cover optimum is \(h\), the graph has a dominating set of size \(rh+1\). From any dominating set \(D\), replace selected elements by incident sets to obtain a cover in each copy, of total size at most \(|D|\). The smallest has size at most \(|D|/r\). For fixed \(r\), graph order is \(O(rN)\) in the explicit instance size \(N\). Choosing \(r\) with \((1-\eps)(1+1/r)<1-\eps/2\) absorbs the extra cost and the additive constant in the logarithm for sufficiently large \(N\).
 \end{enumerate}
+Only item~2 is used for the degree-dependent lower bound.
 \end{remark}
 
-\lead{Inherited weights} For a weighted input \(G=K_2\) with weights \(\omega\) taking values \(1\) and \(M>1\), give \(B\) the weights \(\omega\circ\pi\). The minimum weight of a dominating set of \(G\) is \(1\), and every dominating set of \(B\) has weight at least \(M+1\) by Proposition~\ref{prop:projection}(1).
+\begin{theorem}[Sublogarithmic and constant transfer]\label{thm:equivalence}
+For the unweighted input problem of Section~\ref{sec:transfer}, the following statements are equivalent.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item There is an absolute \(1\le c<\infty\) such that for every bipartite input of maximum degree \(d\ge1\), a single polynomial-time procedure computes nonnegative rational weights on \(B\) and provides polynomial-time maps \(L,P\) satisfying the two loss inequalities with \(c_Lc_P\le c\).
+\item \(\mathrm{P}=\mathrm{NP}\).
+\item The transfer in item~1 can be realized with binary weights, \(c_L=c_P=1\), and \(P(L(S))=S\) for every dominating set \(S\).
+\item A single polynomial-time procedure as in item~1 achieves \(c_Lc_P\le f(d)\) with \(f(d)=o(\ln d)\).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Assume item~1. Choose a fixed integer \(k\ge B_0\) so large that \(\ln k-C\ln\ln k>4c/3\), using Remark~\ref{rem:hardness}(2). For each input of actual degree \(1\le d\le k\), apply Theorems~\ref{thm:main} and~\ref{thm:transfer} to obtain factor \(c\rho_d<4c/3\). Edgeless inputs are solved directly. The resulting polynomial-time algorithm on the entire class of degree at most \(k\) implies item~2. Even the greedy factor \(H_5\) on \(B\) suffices for this implication by choosing \(k\) with a larger threshold.
 
-\newpage
-\section{Binary weights and an explicit decoder}\label{sec:binary}
+Assume item~2. Replace each \(\tau_C(R)\) in \eqref{eq:prices} by the minimum \emph{integral} number of neighborhoods covering \(R\). The corresponding decision problem, even with prescribed inclusions or exclusions of candidates, is in NP~\cite{GareyJohnson1979}. Under item~2 its optimum value can be computed in polynomial time by binary search. Thus the weights need only these values. Use the integral costs also when choosing each \(v_i\). The proof of Lemma~\ref{lem:bit} applies to these costs. In the second branch of the decoder, recover a minimum residual cover by successively excluding candidates whenever optimum feasibility is preserved. This branch costs \(q_{v_i}\le w(D_C)\), and the marker branch is unchanged. Equations~\eqref{eq:pricedopt} and \eqref{eq:newlift} give item~3. Item~3 implies item~1, which implies item~4.
+
+Assume item~4. Put \(F(k)=\max_{1\le d\le k}f(d)\). For any \(\eps>0\), all sufficiently large \(d\le k\) have \(f(d)\le\eps\ln k\), while the finitely many smaller degrees contribute a constant. Thus \(F(k)=o(\ln k)\). Theorems~\ref{thm:main} and~\ref{thm:transfer} give approximation factor at most \(\rho_k F(k)<\tfrac43 F(k)\) on inputs of degree at most \(k\). For a sufficiently large fixed \(k\) this is strictly less than \(\ln k-C\ln\ln k\). Remark~\ref{rem:hardness}(2) implies item~2.
+\end{proof}
+
+\lead{Quantitative consequence} Unless \(\mathrm{P}=\mathrm{NP}\), any polynomial-time transfer with a uniform loss bound \(c(k)\) for all inputs of degree at most \(k\) must satisfy, for all sufficiently large \(k\),
+\[
+ c(k)\ \ge\ \frac{\ln k-C\ln\ln k}{\rho_k} =\frac{3k-2}{4(k-1)}(\ln k-C\ln\ln k).
+\]
+Indeed \(\rho_d\le\rho_k\) for \(1\le d\le k\), so any smaller bound contradicts Remark~\ref{rem:hardness}(2). Thus the logarithmic order of Theorem~\ref{thm:input} is necessary under this assumption. In the more restrictive case where the constructed weighted instances can always be solved exactly in polynomial time, one may replace \(\rho_k\) by one in the lower bound.
+
+\par\medskip
+\noindent\begin{minipage}{\linewidth}
+\centering
+\captionof{table}{Selected approximation factors. The first five rows concern the decoded solution on \(G\). Here \(\beta_d=H_{d+1}-1/6\) and \(d=\Delta(G)\). Arbitrary weights are nonnegative.}
+\label{tab:summary}
+\small \setlength{\tabcolsep}{3pt} \renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
+\toprule
+Graph & Weights & Method & Factor \\
+\midrule
+\(G\), grouped & Unit & Theorem~\ref{thm:colors} & \(\min\{\beta_d,\Psi_d(R)\}\)\\
+\(G\), flow & Unit & Theorem~\ref{thm:flow} & \(\min\{\eta,\beta_d,2\kappa+1\}\)\\
+\(G\), \(d\ge1\) & Unit & Theorem~\ref{thm:input} & \(H_{d+1}-1/6\)\\
+\(G\), degeneracy \(\kappa\) & Unit & Prop.~\ref{prop:sparse} & \(\min\{\beta_d,2\kappa+1\}\)\\
+\(G\) as in Prop.~\ref{prop:pendant} & Unit & Forest decoder & \(1\) (exact)\\
+\midrule
+\(B_\chi(G)\), \(d\ge2\) & Arbitrary & Theorem~\ref{thm:main}& \(4(d-1)/(3d-2)\)\\
+\(B_\chi(G)\), \(d\ge1\) & Unit & Lemma~\ref{lem:unit} & \(1\) (exact)\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+\par
+
+\appendix
+\section{The auxiliary construction formalized in Lean}\label{sec:binary}
+The binary construction below is included to specify the scope of the formalization in Section~\ref{sec:lean}. It takes a dominating set \(A\) as an additional hypothesis. Its decoder can return \(A\) directly. Theorem~\ref{thm:input} uses the construction in Sections~\ref{sec:pricing} and~\ref{sec:decoder}.
+
 Fix the vertex order of the input. Suppose that we have a dominating set \(A\) of \(G\) and an integer \(b\) with
 \begin{equation}\label{eq:bracket}
        1\le b\le\gamma(G)\le |A|.
@@ -414,77 +1056,33 @@ For any dominating \(D\) write \(T(D)=\{u:L_1(u,1)\in D\}\) and define
 The first branch costs at most \(w(D)\), and the second costs \(|A|\le(|A|/b)w(D)\). Since \(T(L(S))=S\), the first branch recovers every lifted set. Given \(A,b\), the construction and the two maps require \(O(nd+m)\) operations with indexed vertices.
 \end{proof}
 
+For the minimum weight set \(Z\), the marker set \(T(Z)\) is empty, so \eqref{eq:binarydecoder} gives \(P(Z)=A\). For example, setting \(b=\lceil |A|/r\rceil\) from an existing \(r\)-approximation can only certify that algorithm's performance on \(Z\). The dependence on \(A\) enters through the second branch and possibly through \(b\).
+
 \lead{A checkable case of unit loss} If the closed neighborhoods of the members of \(A\) are disjoint, every dominating set must meet these \(|A|\) disjoint sets. Thus one can take \(b=|A|\) and obtain \(c_L=c_P=1\) at any degree. This test applies, for example, to the centers of disjoint stars.
 
-\section{Degree-independent loss}\label{sec:uniform}
-\lead{An unconditional choice} Let a polynomial-time algorithm on \(G\) return a dominating set \(A\) with a known rational guarantee \(r\ge1\), so \(|A|\le r\gamma(G)\). Set \(b=\lceil |A|/r\rceil\). Integrality of \(\gamma(G)\) gives \eqref{eq:bracket}, and Theorem~\ref{thm:binary} yields
-\[
-             c_L=1,\qquad c_P=|A|/b\le r .
-\]
-For example, greedy cover on the closed neighborhoods gives \(r=H_{d+1}\)~\cite{Chvatal1979}. For \(d\ge2\), the unweighted Set Cover bound of Duh and F{\"u}rer~\cite{DuhFurer1997} gives \(r=H_{d+1}-1/2\). Both bounds apply to irregular inputs. The decoder may recompute \(A\) using deterministic tie breaking. Since \(P(Z)=A\), the quality of this construction on the known optimum \(Z\) is precisely that of the initial solution.
-
-\begin{theorem}[Degree-independent transfer]\label{thm:equivalence}
-For the unweighted input problem of Section~\ref{sec:transfer}, the following statements are equivalent.
-\begin{enumerate}\setlength{\itemsep}{1pt}
-\item There is an absolute \(1\le c<\infty\) such that for every bipartite input of maximum degree \(d\ge1\), a polynomial-time procedure computes nonnegative rational weights on \(B\) and provides polynomial-time maps \(L,P\) satisfying the two loss inequalities with \(c_Lc_P\le c\).
-\item P = NP.
-\item The transfer in item~1 can be realized with binary weights, \(c_L=c_P=1\), and \(P(L(S))=S\) for every dominating set \(S\).
-\end{enumerate}
-\end{theorem}
-\begin{proof}
-Assume item~1. Choose a fixed integer \(k\ge B_0\) so large that \(\ln k-C\ln\ln k>4c/3\), using Remark~\ref{rem:hardness}(2). For each input of actual degree \(1\le d\le k\), apply Theorems~\ref{thm:main} and~\ref{thm:transfer} to obtain factor \(c\rho_d<4c/3\). Edgeless inputs are solved directly. The resulting polynomial-time algorithm on the entire class of degree at most \(k\) implies item~2. Even the greedy factor \(H_5\) on \(B\) suffices for this implication by choosing \(k\) with a larger threshold.
-
-Assume item~2. The question whether there exists a dominating set of size at most \(t\) consistent with prescribed vertex inclusions and exclusions belongs to NP~\cite{GareyJohnson1979}. If P = NP, one can first find the minimum feasible \(t\), then fix each vertex in turn, excluding it whenever feasibility is preserved. This produces an optimum \(A\) in polynomial time. Set \(b=|A|\) in Theorem~\ref{thm:binary} to obtain item~3. Item~3 implies item~1.
-\end{proof}
-
-\lead{Quantitative consequence} Unless P = NP, any polynomial-time transfer with a uniform loss bound \(c(k)\) for all inputs of degree at most \(k\) must satisfy, for all sufficiently large \(k\),
-\[
- c(k)\ \ge\ \frac{\ln k-C\ln\ln k}{\rho_k} =\frac{3k-2}{4(k-1)}(\ln k-C\ln\ln k).
-\]
-Indeed \(\rho_d\le\rho_k\) for \(1\le d\le k\), so any smaller bound contradicts Remark~\ref{rem:hardness}(2). The logarithmic order of the unconditional construction is therefore necessary under this assumption.
-
-\par\medskip
-\noindent\begin{minipage}{\linewidth}
-\centering
-\captionof{table}{Selected polynomial-time approximation guarantees. The input degrees are \(k=\Delta(J)\) and \(d=\Delta(G)\). Arbitrary weights are nonnegative.}
-\label{tab:summary}
-\small \setlength{\tabcolsep}{5pt} \renewcommand{\arraystretch}{1.13}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
-\toprule
-Graph & Weights & Method & Factor \\
-\midrule
-\(J\), any \(k\) & Arbitrary & Greedy~\cite{Chvatal1979} & \(H_{k+1}\le1+\ln |V(J)|\)\\
-\(J\), \(k\le4\) & Arbitrary & Greedy~\cite{Chvatal1979} & \(H_5=137/60\)\\
-\(J\), \(k\le4\) & Arbitrary & Theorem~\ref{thm:clock} & \(12035/6006\approx2.0038\)\\
-\(J\), \(k\le4\) & Unit & Semi-local search~\cite{DuhFurer1997}& \(H_5-1/2=107/60\)\\
-\midrule
-\(B_\chi(G)\), \(d\ge2\) & Arbitrary & Theorem~\ref{thm:main}& \(4(d-1)/(3d-2)\)\\
-\(B_\chi(G)\), \(d\ge1\) & Unit & Lemma~\ref{lem:unit} & \(1\) (exact)\\
-\bottomrule
-\end{tabular*}
-\end{minipage}
-\par
-
 \section{Lean formalization}\label{sec:lean}
-The Lean~4~\cite{deMoura2021} files use Mathlib~\cite{Mathlib2020} and are in the repository~\cite{Vega2026Yeshua}. The theorem \lean{Mwds.main} is published on Prove2.me~\cite{Vega2026YeshuaProve2Me}. A graph is a relation \(A\) on a type \(V\), and a set \(D\) dominates the relation \(R\) if every vertex is in \(D\) or is related to a vertex of \(D\) (\lean{IsDom}). The edge coloring of \(G\) is the hypothesis \texttt{EdgeColored A col}: \(A\) is symmetric and loopless, and \lean{col} is symmetric and proper. The expansion is \texttt{bexp A col} on the vertices \texttt{Vtx V d}, which are the tuples \((u,j,s,i)\) with \(s\in\{L,R\}\) and \(i<4\). The theorem \lean{Mwds.main} states the following.
+The Lean~4~\cite{deMoura2021} files use Mathlib~\cite{Mathlib2020} and are in the repository~\cite{Vega2026Yeshua}. The theorem \lean{Mwds.main} is published on Prove2.me~\cite{Vega2026YeshuaProve2Me}. A graph is a relation \(A\) on a type \(V\), and a set \(D\) dominates the relation \(R\) if every vertex is in \(D\) or is related to a vertex of \(D\) (\lean{IsDom}). The edge coloring of \(G\) is the hypothesis \texttt{EdgeColored A col}, which requires \(A\) to be symmetric and loopless and \lean{col} to be symmetric and proper. The expansion is \texttt{bexp A col} on the vertices \texttt{Vtx V d}, which are the tuples \((u,j,s,i)\) with \(s\in\{L,R\}\) and \(i<4\). The statement of \lean{Mwds.main} has the following parts.
 \begin{enumerate}
 \item \texttt{bexp A col} is symmetric, loopless and bipartite.
 \item Every dominating set of \(B\) has at least \(2nd\) vertices, and some dominating set has exactly \(2nd\).
-\item Every dominating set of \(B\) has a vertex owned by every vertex of \(G\).
+\item For each vertex \(u\) of \(G\), every dominating set of \(B\) contains some vertex owned by \(u\).
 \item If every vertex of \(G\) has at most \(\Delta\) neighbors, then \(\card{\pi(D)}\le(\Delta+1)\card S\).
 \item Let \(A\) be a dominating set of \(G\) and \(b\) an integer with \(1\le b\le\gamma(G)\). There are weights \(w\) with values in \(\{0,1\}\), a dominating set \(Z\) of \(B\) with \(w(Z)=b\) such that every dominating set of \(B\) has weight at least \(b\), a lift \(L\) with loss \(1\) and a decoder \(P\) with loss \(\card A/b\) such that \(w(L(S))=\card S\) and \(P(L(S))=S\) for every dominating set \(S\) of \(G\). If \(D\) dominates \(B\) and \(w(D)\le\rho\,w(D')\) for every dominating set \(D'\) of \(B\), then \(P(D)\) dominates \(G\) and \(\card{P(D)}\le(\card A/b)\,\rho\,\card S\) for every dominating set \(S\) of \(G\) (Theorems~\ref{thm:binary} and~\ref{thm:transfer}).
 \end{enumerate}
-Running times are not modelled. Lean also proves \(\rho_d<4/3\) for \(d\ge2\) and the values \(\rho_2=1\), \(\rho_3=8/7\), \(\rho_4=6/5\). The proofs of Theorems~\ref{thm:main} and~\ref{thm:clock}, Theorem~\ref{thm:equivalence} and the results cited in Remark~\ref{rem:hardness} are not formalized.
+The statement about the binary decoder uses the supplied set \(A\) of Theorem~\ref{thm:binary}. The weights computed from \(G\) alone, the residual cover argument and exact case in Sections~\ref{sec:pricing} and~\ref{sec:decoder}, together with the results of Sections~\ref{sec:flow}, \ref{sec:colors} and~\ref{sec:loss}, are mathematical proofs in this paper and are outside the scope of \lean{Mwds.main}, except that Proposition~\ref{prop:cert} is Theorem~\ref{thm:binary} for a given pair \(A,b\). Running times are not modelled. Lean also proves Lemma~\ref{lem:bonf} and the set-system part of Proposition~\ref{prop:randomcert}. If the alternating sum in \eqref{eq:bonf} is positive, every set of at most \(K\) points misses a demand (\lean{Mwds.exists_uncovered_le}, \lean{Mwds.exists_uncovered_le_real}). In a symmetric graph, a dominating set gives a set of points that meets all the neighborhoods, and its size is at most the number of selected vertices in \(X\cup Y\) (\lean{Mwds.dom_hits}, \lean{Mwds.dom_lower}, as in the proof of Lemma~\ref{lem:count}). For \(4\le q\), \(s\) odd, \((q^3+1)^{4s}\le N<e^q\) and \(10000\le N\), there are \(N\) subsets of \(q^2\) of the \(q^3\) points such that no set of at most \(\lfloor qs/8\rfloor\) points meets all of them and some \(q^2\) points meet all of them (\lean{Mwds.random_system_asymp}). Let \(G\) be the graph with a vertex for every point, a vertex for every demand joined to the points it contains, a hub joined to all points and one leaf at the hub. Every dominating set of \(G\) has at least \(K+2\) vertices when no set of at most \(K\) points meets all demands, and a set \(T\) of points that meets all demands gives a dominating set of \(G\) with \(\card T+1\) vertices (\lean{Mwds.hub_lower}, \lean{Mwds.hub_upper}). For the demands above, every dominating set of \(G\) has at least \(\lfloor qs/8\rfloor+2\) vertices and some dominating set has at most \(q^2+1\) vertices (\lean{Mwds.random_hub}). For \(N\) independent uniform \(q^2\)-subsets of the \(q^3\) points as demands, Lean proves that the certificate and the hub graph bounds fail with probability at most \(1/(4N^{1/12})\) (\lean{Mwds.prob_bad}, \lean{Mwds.random_system_prob}, \lean{Mwds.random_system_asymp_prob}, \lean{Mwds.random_hub_prob}). If \(q\ge500\), \(q-1<\ln(N+1)\) and \(N<(q^3+1)^{4(s+2)}\), then \(q^2+1\le512\ln q\,(\lfloor qs/8\rfloor+2)\) and \(2(q+1)(1+\ln(N+2))\le2048\ln q\,(\lfloor qs/8\rfloor+2)\) (\lean{Mwds.ratio_bound}, \lean{Mwds.ratio_colors}). The second inequality is only the last arithmetic step of the proof for the weights of Theorem~\ref{thm:colors}. Lean proves the greedy covering of Proposition~\ref{prop:average}: if weights \(y\ge0\) of total at most \(F\) cover each of \(h\) groups with total weight at least one, then at most \(\Phi(h)\) candidates cover them, where \(\Phi(h)=h\) for \(h\le F\) and \(\Phi(h)=F(1+\ln(h/F))\) for \(h>F\) (\lean{Mwds.phi_gap}, \lean{Mwds.greedy_fractional}). It also proves the bound \(F(1+\ln^+(m/F))\) and, for \(m\le bR\tau\), \(F=\tau b/(b-1)\) and \(R\ge1\), the bound \(\tau\frac b{b-1}(1+\ln((b-1)R))\) of \eqref{eq:avg} (\lean{Mwds.greedy_fractional_univ}, \lean{Mwds.average_bound}). It proves the estimate \eqref{eq:colorasym} (\lean{Mwds.psi_asym}). For the price \(\lambda_C\), Lean defines the test of Lemma~\ref{lem:bonf} with the minima and maxima \(a_j\) and the bound it gives over all odd \(s\) and all \(K\) with \((m+1)^s\le|C|\) (\lean{Mwds.bonfOK}, \lean{Mwds.lamBonf}). If the test passes, every dominating set of the graph with the hub has at least \(K+2\) vertices (\lean{Mwds.hub_bonf}). For the random demands, this price is at least \(\lfloor qs/8\rfloor+2\) except with probability at most \(1/(4N^{1/12})\) (\lean{Mwds.random_lam_prob}), and \(\min_e\max\{\lceil L_e\rceil,\lambda_C\}\ge\lambda_C\) (\lean{Mwds.price_ge_lam}). Lean also proves the lower bound of Lemma~\ref{lem:count} by degree class: if \(M\) distinct \(r\)-neighborhoods lie in \(X\), \(m=\card X\), \(\delta=\binom mr-M\) and \(s\) is the largest \(j\le m\) with \(\binom jr\le\delta\), then every dominating set has at least \(m-s\) vertices in \(X\cup Y\) (\lean{Mwds.count_lower}, \lean{Mwds.count_pack}). If the test \(\eqref{eq:bonf}\) passes for the neighborhoods, then every dominating set has at least \(K+1+\card P\) vertices, where \(P\) is any set of vertices outside \(X\cup Y\) with pairwise disjoint closed neighborhoods (\lean{Mwds.dom_pack}, \lean{Mwds.bonf_miss}, \lean{Mwds.bonf_lower}). In a bipartite graph with sides \(X_0\), \(Y_0\) and maximum degree \(d\), every dominating set \(D\) satisfies \(\card{X_0}\le\card{D\cap X_0}+d\card{D\cap Y_0}\), the symmetric inequality for \(Y_0\), and \(\card D\ge s_C\), where \(s_C\) is the least \(i+j\) with \(a\le i+dj\) and \(b\le di+j\) (\lean{Mwds.sides_lower}, \lean{Mwds.sC}). For the first part of Lemma~\ref{lem:mass}, let \(b\ge2\), let \(x\ge0\), let the sets \(A_0,\dots,A_{n-1}\) have mass at least \(1\) and let \(A_n\) be empty. Then there is a set \(E\) of at most \(b\sum_t x(A_t\setminus A_{t+1})\) end points such that every block between consecutive end points has common mass at least \(1-1/b\) (\lean{Mwds.mass_partition}, with \lean{Mwds.mass_numeric}, \lean{Mwds.block_mass}, \lean{Mwds.charge_total}). For Lemma~\ref{lem:merger}, Lean proves that a matching has at most as many edges as a vertex cover has vertices (\lean{Mwds.matching_le_cover}), that merging the pairs of a family of disjoint pairs removes exactly one group per pair (\lean{Mwds.merge_card}), that two distinct labels below \(2^m\) differ in some bit (\lean{Mwds.bit_separation}, \lean{Mwds.no_admissible_pair}), and that \(I(Q\cup Q')=I(Q)\cap I(Q')\) (\lean{Mwds.Ifam_union}). For Proposition~\ref{prop:localcolors}, given prices \(p_Q\ge0\) with \(\sum_{Q\ni a}p_Q\le g(q_a)\) for every candidate \(a\), a set \(T\) of size at most \(\sum_Q p_Q\) and a fractional cover \(x\) with \(x(I(Q))\ge\alpha\) for every group \(Q\), Lean proves \(\card T\le(1/\alpha)\sum_a x_ag(q_a)\), and \(\card T\le g(q)\tau/\alpha\) when \(g\) is nondecreasing, \(q_a\le q\) and \(\sum_ax_a\le\tau\) (\lean{Mwds.local_color_bound}, \lean{Mwds.local_color_max}). Lean does not formalize the prices of Lemma~\ref{lem:round} (the bound \(H_k-1/6\) and the use of K\"onig's theorem), the second part of Lemma~\ref{lem:merger} (the choice of the matching and the cover in the graph of admissible pairs), the flow diagrams of Theorem~\ref{thm:flow} and Lemma~\ref{lem:flowbudget}, Proposition~\ref{prop:localcolors} with \(g(j)=H_j-1/6\), or the weights and maps of Theorem~\ref{thm:colors}. Lean also proves \(\rho_d<4/3\) for \(d\ge2\) and the values \(\rho_2=1\), \(\rho_3=8/7\), \(\rho_4=6/5\). The proof of Theorem~\ref{thm:main}, Theorem~\ref{thm:equivalence} and the results cited in Remark~\ref{rem:hardness} are not formalized.
 
 \begin{itemize}\raggedright
-\item Proposition~\ref{prop:structure} (symmetric, loopless, bipartite): \lean{Mwds.bexp_symm}, \lean{Mwds.bexp_irrefl}, \lean{Mwds.bexp_side}.
-\item Lemma~\ref{lem:unit} (blocks): \lean{Mwds.unpaired_two}, \lean{Mwds.paired_three}, \lean{Mwds.four_le}.
-\item Lemma~\ref{lem:unit} (\(\gamma(B)=2nd\)): \lean{Mwds.card_ge}, \lean{Mwds.exists_dom}, \lean{Mwds.gamma_expansion}.
-\item Proposition~\ref{prop:projection}: \lean{Mwds.owners_univ}, \lean{Mwds.proj_univ}, \lean{Mwds.proj_ratio}, \lean{Mwds.card_le_of_dom}.
-\item Theorem~\ref{thm:transfer}: \lean{Mwds.transfer}.
-\item Theorem~\ref{thm:binary}: \lean{Mwds.binary}, with \lean{Mwds.zset_dom}, \lean{Mwds.zset_wt}, \lean{Mwds.dom_weight}, \lean{Mwds.liftset_wt} and \lean{Mwds.tset_lift}.
-\item Values of \(\rho_d\): \lean{Mwds.rho_lt}.
-\item All of the above: \lean{Mwds.main}.
+\item Proposition~\ref{prop:structure} (symmetric, loopless, bipartite)\enspace \lean{Mwds.bexp_symm}, \lean{Mwds.bexp_irrefl}, \lean{Mwds.bexp_side}.
+\item Lemma~\ref{lem:unit} (blocks)\enspace \lean{Mwds.unpaired_two}, \lean{Mwds.paired_three}, \lean{Mwds.four_le}.
+\item Lemma~\ref{lem:unit} (\(\gamma(B)=2nd\))\enspace \lean{Mwds.card_ge}, \lean{Mwds.exists_dom}, \lean{Mwds.gamma_expansion}.
+\item Proposition~\ref{prop:projection}\enspace \lean{Mwds.owners_univ}, \lean{Mwds.proj_univ}, \lean{Mwds.proj_ratio}, \lean{Mwds.card_le_of_dom}.
+\item Theorem~\ref{thm:transfer}\enspace \lean{Mwds.transfer}.
+\item Theorem~\ref{thm:binary}\enspace \lean{Mwds.binary}, with \lean{Mwds.zset_dom}, \lean{Mwds.zset_wt}, \lean{Mwds.dom_weight}, \lean{Mwds.liftset_wt} and \lean{Mwds.tset_lift}.
+\item Values of \(\rho_d\)\enspace \lean{Mwds.rho_lt}.
+\item Lemma~\ref{lem:bonf}\enspace \lean{Mwds.alt_choose_le}, \lean{Mwds.alt_choose_ge}, \lean{Mwds.sum_cover_eq}, \lean{Mwds.bonferroni_count}, \lean{Mwds.bonferroni_count_even}, \lean{Mwds.exists_uncovered} and \lean{Mwds.exists_uncovered_le}.
+\item The use of a dominating set in the proof of Lemma~\ref{lem:count}\enspace \lean{Mwds.dom_hits}, \lean{Mwds.dom_card_lower} and \lean{Mwds.dom_lower}.
+\item Proposition~\ref{prop:randomcert}\enspace \lean{Mwds.greedy_cover}, \lean{Mwds.greedy_q}, \lean{Mwds.cheb_pi}, \lean{Mwds.exists_concentrated}, \lean{Mwds.ideal_lower}, \lean{Mwds.ideal_upper}, \lean{Mwds.miss_ge_exp}, \lean{Mwds.tail_bound}, \lean{Mwds.tail_le_exp}, \lean{Mwds.ideal_certificate}, \lean{Mwds.random_system}, \lean{Mwds.random_system_asymp}, \lean{Mwds.hub_lower}, \lean{Mwds.hub_upper}, \lean{Mwds.hub_of_good}, \lean{Mwds.random_hub}, \lean{Mwds.random_system_prob}, \lean{Mwds.random_system_asymp_prob}, \lean{Mwds.random_hub_prob}, \lean{Mwds.prob_bad}, \lean{Mwds.ratio_key}, \lean{Mwds.ratio_bound}, \lean{Mwds.ratio_colors}, \lean{Mwds.greedy_fractional}, \lean{Mwds.average_bound}, \lean{Mwds.psi_asym}, \lean{Mwds.lamBonf_ge}, \lean{Mwds.hub_bonf}, \lean{Mwds.random_lam_prob}, \lean{Mwds.dom_pack}, \lean{Mwds.count_lower}, \lean{Mwds.count_pack}, \lean{Mwds.bonf_miss}, \lean{Mwds.bonf_lower}, \lean{Mwds.sides_lower}, \lean{Mwds.mass_partition}, \lean{Mwds.matching_le_cover}, \lean{Mwds.merge_card}, \lean{Mwds.bit_separation}, \lean{Mwds.Ifam_union}, \lean{Mwds.local_color_bound} and \lean{Mwds.local_color_max}.
+\item The combined statement is \lean{Mwds.main}.
 \end{itemize}
 
 \subsection*{AI Provenance}
